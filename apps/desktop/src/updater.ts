@@ -31,7 +31,7 @@ export type UpdateState = {
 };
 
 /** 릴리즈 페이지. 설치본이 아니면 여기서 받는다. */
-export const RELEASES_URL = "https://github.com/a7garden/filedesk/releases/latest";
+export const RELEASES_URL = "https://github.com/deckoparty/filedesk/releases/latest";
 
 /** 2026.11.11 : 1시간 (docket 과 같다). 받는 것은 작은 latest.json 하나다. */
 const CHECK_EVERY_MS = 60 * 60_000;
