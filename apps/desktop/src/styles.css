@@ -1,5 +1,5 @@
 /* filedesk — 표면은 절제, 구조로 말한다.
-   무채색 바탕 · 먹색 글자 · 강조 한 가지(쪽빛 파랑). 상자 · 구분선 대신 정렬과 여백으로 묶는다.
+   무채색 바탕 · 먹색 글자 · 강조 한 가지. 상자 · 구분선 대신 정렬과 여백으로 묶는다.
    글꼴은 이 PC 에 깔린 Pretendard — 맑은 고딕(Windows 얼굴)을 쓰지 않는다. */
 
 :root {
@@ -7,7 +7,7 @@
      값마다 light-dark(밝게, 어둡게) 한 줄로 둔다 — 밝은 표 · 어두운 표를 따로 두면 한쪽만 고치는 일이 생긴다. */
   color-scheme: light dark;
 }
-/* 기본 색 구성(쪽빛). [data-palette="blue"] 를 함께 단 것은 설정의 색 구성 견본이 이 값으로 그려지게 하려는 것이다.
+/* 공통 변수와 쪽빛. [data-palette="blue"] 를 함께 단 것은 설정의 색 구성 견본이 이 값으로 그려지게 하려는 것이다.
    color-scheme 을 위 :root 에 따로 둔 까닭: 견본에까지 「light dark」가 다시 걸리면 어둡게로 고정해도 견본은 시스템 색을 따른다. */
 :root,
 [data-palette="blue"] {
@@ -94,6 +94,25 @@
   --accent-ink: light-dark(#ffffff, #33101f);
   --focus:      light-dark(rgba(184, 50, 106, 0.55), rgba(240, 143, 180, 0.6));
 }
+/* 기본 흑연. 네이티브 창의 첫 배경도 paper_color와 맞춘다. */
+:root:not([data-palette]),
+[data-palette="graphite"] {
+  --paper:      light-dark(#f8f8f6, #1c1c1d);
+  --side:       light-dark(#f0f0ed, #171718);
+  --raise:      light-dark(#ffffff, #29292a);
+  --ink:        light-dark(#222220, #f2f1ee);
+  --ink-2:      light-dark(#4f4f4b, #cdcdca);
+  --muted:      light-dark(#646462, #a6a6a3);
+  --faint:      light-dark(#ababa7, #70706e);
+  --hover:      light-dark(rgb(24 24 20 / 6%), rgb(255 255 252 / 7%));
+  --line:       light-dark(rgb(24 24 20 / 12%), rgb(255 255 252 / 11%));
+  --sel:        light-dark(rgb(44 43 38 / 13%), rgb(244 242 233 / 15%));
+  --accent:     light-dark(#30302e, #eeede9);
+  --accent-ink: light-dark(#ffffff, #1c1c1d);
+  --focus:      light-dark(rgb(48 48 46 / 60%), rgb(238 237 233 / 60%));
+  --icon-paper: light-dark(#ffffff, #3c3c3d);
+}
+
 /* 먹 — 빛깔 없는 회색 바탕에 강조도 먹색. 색 표시 · 폴더 색만 남아 눈에 띈다 */
 [data-palette="ink"] {
   --paper:      light-dark(#f7f7f7, #1f1f1f);

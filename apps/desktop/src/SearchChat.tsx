@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { api, iconUrl, type Found, type QueryResult } from "./api";
 import { errText, formatDate, formatSize, parentOf, type KindDef } from "./util";
@@ -9,29 +9,17 @@ import "./searchChat.css";
 const engines = { codex: "Codex", claude: "Claude", pi: "Pi", local: "기기 내 검색" };
 type Engine = keyof typeof engines;
 type Turn = { id: number; question: string; plan: Plan; result: QueryResult; engine: Engine };
-type Props = { open: boolean; showHidden: boolean; kinds: KindDef[]; browse: (path: string) => void; settings: () => void };
+type Props = { open: boolean; showHidden: boolean; kinds: KindDef[]; browse: (path: string) => void };
 const suggestions = ["최근 7일 수정한 문서", "견적서 찾아줘", "본문에 계약이 들어간 PDF"];
 
-function Papers() {
+// A stack of page outlines opens as the question takes shape.
+function PageFan() {
   return (
-    <svg className="home-papers" width="150" height="106" viewBox="0 0 150 106" aria-hidden="true">
-      <g className="sheet-left">
-        <rect width="51" height="65" x="26" y="23" rx="7" fill="#e59c50" />
-        <path d="M35 38h32M35 46h20M35 54h29" stroke="#fff" opacity=".8" strokeWidth="3" strokeLinecap="round" />
-      </g>
-      <g className="sheet-right">
-        <rect width="54" height="63" x="78" y="23" rx="7" fill="#55ac95" />
-        <circle cx="118" cy="36" r="5" fill="#fff" opacity=".9" />
-        <path d="M83 72l16-22 10 12 8-8 10 18Z" fill="white" opacity=".65" />
-      </g>
-      <g className="sheet-front">
-        <path d="M53 10h31l19 19v47q0 8-8 8H53q-8 0-8-8V18q0-8 8-8Z" fill="var(--raise)" stroke="var(--accent)" strokeWidth="2" />
-        <path d="M84 10v13q0 6 6 6h13" fill="var(--sel)" stroke="var(--accent)" strokeWidth="2" />
-        <g fill="none" stroke="var(--accent)" strokeLinecap="round" strokeWidth="4">
-          <circle cx="72" cy="48" r="11" />
-          <path d="m80 56 10 10" />
-        </g>
-      </g>
+    <svg className="page-fan" viewBox="-64 -48 128 96" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      {Array.from({ length: 13 }, (_, i) => (
+        <rect key={i} x="-26" y="-32" width="52" height="64" rx="10"
+          opacity={0.18 + i * 0.065} style={{ "--leaf": i - 6 } as CSSProperties} />
+      ))}
     </svg>
   );
 }
@@ -119,7 +107,7 @@ function Files({ turn, browse, report }: { turn: Turn; browse: Props["browse"]; 
   );
 }
 
-export default function SearchChat({ open, showHidden, kinds, browse, settings }: Props) {
+export default function SearchChat({ open, showHidden, kinds, browse }: Props) {
   const [engine, setEngine] = useState<Engine>(() => {
     const id = localStorage.getItem("fd.chat.engine");
     if (!isTauri()) return "local";
@@ -195,12 +183,9 @@ export default function SearchChat({ open, showHidden, kinds, browse, settings }
   }
 
   return (
-    <main className={`file-chat${last ? " has-results" : ""}`} hidden={!open} aria-label="파일 찾기">
+    <main className={`file-chat${last ? " has-results" : ""}`} data-state={pending ? "seeking" : draft.trim() ? "writing" : "idle"} hidden={!open} aria-label="파일 찾기">
       <div className="home-actions">
         {(last || error || pending) && <button onClick={reset}>＋ 새 대화</button>}
-        <button onClick={settings} title="설정 (Ctrl+,)">
-          설정
-        </button>
       </div>
       {last ? (
         <div className="home-scroll" ref={log}>
@@ -232,16 +217,15 @@ export default function SearchChat({ open, showHidden, kinds, browse, settings }
         </div>
       ) : (
         <div className="home-intro">
-          <Papers />
+          <PageFan />
           <h1>어떤 파일을 찾으세요?</h1>
-          <p>이름이 떠오르지 않으면 내용이나 날짜로 찾아보세요.</p>
         </div>
       )}
       <div className="home-compose home-width">
         {error && <div role="alert">{error}</div>}
         {pending && (
           <div className="home-status" role="status">
-            {pending}…
+            <span aria-hidden="true"><i/><i/><i/></span>{pending}
           </div>
         )}
         <form
@@ -320,8 +304,13 @@ export default function SearchChat({ open, showHidden, kinds, browse, settings }
         </form>
         {!last && (
           <div className="home-examples">
-            {suggestions.map((s) => (
+            {suggestions.map((s, i) => (
               <button key={s} disabled={!!pending} onClick={() => void submit(s)}>
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  {i === 0 ? <><circle cx="10" cy="10" r="7.5"/><path d="M10 5.5V10l3 2"/></>
+                    : i === 1 ? <path d="M4 2.5h9l3 3v12H4zM7 8h6m-6 3h6m-6 3h3"/>
+                    : <><circle cx="8.5" cy="8.5" r="5.8"/><path d="m13 13 4.5 4.5M6.5 8.5h4"/></>}
+                </svg>
                 {s}
               </button>
             ))}

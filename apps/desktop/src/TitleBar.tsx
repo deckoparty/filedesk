@@ -10,7 +10,7 @@ import UpdateCard from "./UpdateCard";
 
 const win = getCurrentWindow();
 
-export default function TitleBar({ children, onPalette, chatOpen, onChat }: { children: ReactNode; onPalette: () => void; chatOpen: boolean; onChat: () => void }) {
+export default function TitleBar({ children, onPalette, chatOpen, onChat, onSettings }: { children: ReactNode; onPalette: () => void; chatOpen: boolean; onChat: () => void; onSettings: () => void }) {
   const [maxed, setMaxed] = useState(false);
   useEffect(() => {
     const sync = () => win.isMaximized().then(setMaxed).catch(() => {});
@@ -41,6 +41,13 @@ export default function TitleBar({ children, onPalette, chatOpen, onChat }: { ch
         <span className="tb-palette-label">앱 · 위치 · 명령</span>
         <kbd>Ctrl+K</kbd>
       </button>}
+      {chatOpen && (
+        <button className="home-settings" aria-label="설정" title="설정 (Ctrl+,)" onClick={onSettings}>
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" aria-hidden="true">
+            <path d="M2 6h3m4 0h9M2 14h9m4 0h3"/><circle cx="7" cy="6" r="2"/><circle cx="13" cy="14" r="2"/>
+          </svg>
+        </button>
+      )}
       <UpdateChip />
       <div className="winctl">
         <button aria-label="최소화" title="최소화" onClick={() => win.minimize()}>

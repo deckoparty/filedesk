@@ -109,7 +109,7 @@ function withDefaults(s: Partial<Settings> | null): Settings {
     colsNarrow: Array.isArray(s?.colsNarrow) && s.colsNarrow.length === DEFAULT_COLS_NARROW.length && s.colsNarrow.every((w) => typeof w === "number") ? s.colsNarrow : DEFAULT_COLS_NARROW,
     showHidden: s?.showHidden ?? false,
     theme: s?.theme === "light" || s?.theme === "dark" ? s.theme : "system",
-    palette: isPalette(s?.palette) ? s.palette : "blue",
+    palette: isPalette(s?.palette) ? s.palette : "graphite",
     split,
     layout: s?.layout && typeof s.layout === "object" ? s.layout : null,
     view: {
@@ -406,7 +406,7 @@ export default function App() {
   const [cols, setCols] = useState<number[]>(DEFAULT_COLS);
   const [colsNarrow, setColsNarrow] = useState<number[]>(DEFAULT_COLS_NARROW);
   const [theme, setTheme] = useState<Theme>("system");
-  const [palette, setPalette] = useState<PaletteId>("blue");
+  const [palette, setPalette] = useState<PaletteId>("graphite");
   const [loaded, setLoaded] = useState(false);
   /** 알림 한 줄 — 지금 칸 위에 뜬다. 해낸 일은 ok, 실패 · 취소는 warn. */
   const [notice, setNotice] = useState<{ text: string; tone: "ok" | "warn" } | null>(null);
@@ -1500,6 +1500,7 @@ export default function App() {
     <div className={"app" + (chatOpen ? " search-home" : "") + (drag?.on ? " tab-dragging" : "")} style={{ "--side-w": `${sideW}px` } as CSSProperties}>
       <TitleBar
         chatOpen={chatOpen}
+        onSettings={() => setSettingsOpen(true)}
         onChat={() => setChatOpen((v) => !v)}
         onPalette={() => {
           setPaletteApps(false);
@@ -1509,7 +1510,6 @@ export default function App() {
         {chatOpen ? <span className="home-brand" data-tauri-drag-region>filedesk</span> : titleStrips}
       </TitleBar>
       <SearchChat open={chatOpen} showHidden={showHidden} kinds={view.kinds}
-        settings={() => setSettingsOpen(true)}
         browse={(path) => { setChatOpen(false); openTab(path); }} />
       <Activity mode={chatOpen ? "hidden" : "visible"}>
       <div className="body">

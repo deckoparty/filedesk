@@ -155,7 +155,7 @@ export type Settings = {
   showHidden: boolean;
   /** 화면 색. `system` 이면 Windows 설정(밝게 · 어둡게)을 따른다. */
   theme: Theme;
-  /** 색 구성 — 강조색 · 바탕의 빛깔. 없으면(지난 판 설정) 쪽빛. */
+  /** 색 구성 — 강조색 · 바탕의 빛깔. 없으면 흑연. */
   palette: Palette;
   /** 나눠 보기 — 오른쪽 칸에 보이는 탭의 번호(session.tabs 안) · 왼쪽 칸 너비 비율 · 오른쪽 칸 탭이 시작하는 번호. 안 나눴으면 null.
    *  session.tabs 는 왼쪽 칸 탭 다음에 오른쪽 칸 탭이 이어진다. 2026.11.11 : 칸마다 탭 묶음을 두면서 `from` 을 더했다 —
@@ -292,14 +292,15 @@ export const DEFAULT_VIEW: ViewPrefs = { mode: "list", dense: false, size: 1, ic
 
 export type Theme = "system" | "light" | "dark";
 /** 색 구성 — 화면 색(밝게 · 어둡게)과 따로 고른다. 구성마다 밝게 · 어둡게 값을 다 가진다 (styles.css `[data-palette]`).
- *  2026.11.26 : 사용자 요청 「여러 테마색 구성을 지원」으로 더했다. 기본은 쪽빛(앱 아이콘 색). */
-export type Palette = "blue" | "forest" | "plum" | "rose" | "ink" | "slate" | "hanji" | "sea" | "night" | "dusk" | "contrast";
+ *  2026.11.26 : 사용자 요청 「여러 테마색 구성을 지원」으로 더했다. 기본은 흑연. */
+export type Palette = "graphite" | "blue" | "forest" | "plum" | "rose" | "ink" | "slate" | "hanji" | "sea" | "night" | "dusk" | "contrast";
 /** 2026.11.26 : 바탕까지 바꾸는 구성을 더하고 두 묶음으로 나눴다 — 사용자 요청 「더 다양하게 · 덜 어두운 다크도 · 이름도 개선」.
  *  accent : 바탕은 거의 그대로 두고 강조색 · 바탕 빛깔만 튼다  /  base : 바탕의 밝기 · 빛깔 자체를 바꾼다.
  *  이름은 그 구성에서 눈에 먼저 들어오는 색의 사물로 짓는다 (숲 → 솔잎 · 자두 → 포도 · 잿빛 → 안개 · 또렷 → 선명).
  *  id 는 설정 파일에 남아 있으므로 이름이 바뀌어도 그대로 둔다. hint 는 설정에서 고른 구성 아래에 한 줄로 보인다. */
 export const PALETTES: { id: Palette; label: string; group: "accent" | "base"; hint: string }[] = [
-  { id: "blue", label: "쪽빛", group: "accent", hint: "기본 · 앱 아이콘과 같은 파랑" },
+  { id: "graphite", label: "흑연", group: "base", hint: "기본 · 차분한 흑연색 바탕과 은빛 강조" },
+  { id: "blue", label: "쪽빛", group: "accent", hint: "앱 아이콘과 같은 파랑" },
   { id: "forest", label: "솔잎", group: "accent", hint: "초록 강조 · 푸른 기가 도는 바탕" },
   { id: "plum", label: "포도", group: "accent", hint: "보라 강조 · 보랏빛이 도는 바탕" },
   { id: "rose", label: "진달래", group: "accent", hint: "분홍 강조 · 붉은 기가 도는 바탕" },

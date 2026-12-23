@@ -1293,13 +1293,13 @@ fn show_painted(app: &AppHandle, w: &WebviewWindow) {
         Some("light") => false,
         _ => matches!(w.theme(), Ok(tauri::Theme::Dark)),
     };
-    let (r, g, b) = paper_color(get("palette").unwrap_or("blue"), dark);
+    let (r, g, b) = paper_color(get("palette").unwrap_or("graphite"), dark);
     let _ = w.set_background_color(Some(tauri::window::Color(r, g, b, 0xff)));
     let _ = w.show();
 }
 
 /// 색 구성마다의 바탕(styles.css `--paper`) — 밝게 · 어둡게. CSS 를 고치면 여기도 같이 고친다.
-/// 2026.11.26 : 색 구성을 더하면서 표로 바꿨다. 모르는 이름은 기본(쪽빛).
+/// 2026.11.26 : 색 구성을 더하면서 표로 바꿨다. 모르는 이름은 기본(흑연).
 fn paper_color(palette: &str, dark: bool) -> (u8, u8, u8) {
     let (light, night) = match palette {
         "forest" => ((0xf4, 0xf8, 0xf5), (0x1c, 0x25, 0x20)),
@@ -1312,7 +1312,8 @@ fn paper_color(palette: &str, dark: bool) -> (u8, u8, u8) {
         "night" => ((0xf2, 0xf4, 0xfa), (0x1a, 0x21, 0x33)),
         "dusk" => ((0xfb, 0xf4, 0xef), (0x2a, 0x22, 0x30)),
         "contrast" => ((0xff, 0xff, 0xff), (0x0a, 0x0a, 0x0a)),
-        _ => ((0xf8, 0xf9, 0xfa), (0x21, 0x23, 0x27)),
+        "blue" => ((0xf8, 0xf9, 0xfa), (0x21, 0x23, 0x27)),
+        _ => ((0xf8, 0xf8, 0xf6), (0x1c, 0x1c, 0x1d)),
     };
     if dark { night } else { light }
 }
