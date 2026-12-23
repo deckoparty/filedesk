@@ -21,6 +21,7 @@
 //!   [9] 아이콘 프로토콜 · 앱 시작 · 새 창 (탭을 창 밖으로 끌어 떼어 낸 창)
 //!   [10] 색인 — 찾기 조건 · 스마트 폴더 · 이름 색인(서비스 · 앱 안 엔진) · 본문 색인 (`index.rs`)
 
+mod agent;
 mod index;
 mod undo;
 
@@ -1451,6 +1452,7 @@ pub fn run() {
             set_memo,
             set_color,
             memos_of,
+            agent::plan_search,
             search_dir,
             dirs_of,
             net_resolve,

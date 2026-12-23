@@ -10,7 +10,7 @@ import UpdateCard from "./UpdateCard";
 
 const win = getCurrentWindow();
 
-export default function TitleBar({ children, onPalette }: { children: ReactNode; onPalette: () => void }) {
+export default function TitleBar({ children, onPalette, chatOpen, onChat }: { children: ReactNode; onPalette: () => void; chatOpen: boolean; onChat: () => void }) {
   const [maxed, setMaxed] = useState(false);
   useEffect(() => {
     const sync = () => win.isMaximized().then(setMaxed).catch(() => {});
@@ -26,6 +26,11 @@ export default function TitleBar({ children, onPalette }: { children: ReactNode;
       <div className="drag" data-tauri-drag-region />
       {/* 2026.11.18 : 명령 팔레트가 Ctrl+K 로만 열려 있는 줄도 몰랐다 (사용자 지적). 늘 보이는 단추를 두고 단축키를 함께 적는다.
           목록 위 「찾기」 칸(지금 폴더 안 이름)과 헷갈리지 않게 찾는 대상을 적는다 */}
+      <button className="tb-palette chat-toggle" onClick={onChat} aria-expanded={chatOpen} aria-keyshortcuts="Control+J" title="AI 찾기 (Ctrl+J)">
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+          <path d="M4 3.5h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9L4 18v-2.5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"/><path d="M6 8h8M6 11h5"/>
+        </svg>AI 찾기
+      </button>
       <button className="tb-palette" onClick={onPalette} aria-keyshortcuts="Control+K">
         <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
           <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.6" />

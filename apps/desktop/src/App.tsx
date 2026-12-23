@@ -33,6 +33,7 @@ import SettingsPanel from "./SettingsPanel";
 import Sidebar from "./Sidebar";
 import { useTileNews } from "./tileNews";
 import TitleBar from "./TitleBar";
+import SearchChat from "./SearchChat";
 import { useAutoUpdate, useUpdateState } from "./updater";
 import { warmViewers } from "./preload";
 import { applyPalette, applyTheme, baseName, DEFAULT_COLS, DEFAULT_COLS_NARROW, DEFAULT_KINDS, errText, type KindDef, norm, parseExts, setIconPack, setKinds, type Sort, type SortKey } from "./util";
@@ -435,6 +436,7 @@ export default function App() {
   /** 고치는 중인 스마트 폴더 (새로 만드는 중이면 isNew). */
   const [smartEdit, setSmartEdit] = useState<{ folder: SmartFolder; isNew: boolean } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(() => window.innerWidth >= 1120);
   const [paletteOpen, setPaletteOpen] = useState(false);
   /** 팔레트를 「앱 고정」으로 열었다 — 왼쪽 열 「앱」의 ＋. 앱만 보이고 Enter 가 고정이다. */
   const [paletteApps, setPaletteApps] = useState(false);
@@ -1281,7 +1283,11 @@ export default function App() {
     const onKeyFirst = (e: KeyboardEvent) => {
       if (!e.ctrlKey || e.altKey) return;
       const k = e.key.toLowerCase();
-      if (e.key === ",") {
+      if (k === "j" && !e.shiftKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        setChatOpen((v) => !v);
+      } else if (e.key === ",") {
         e.preventDefault();
         e.stopPropagation();
         setSettingsOpen((v) => !v);
@@ -1490,6 +1496,8 @@ export default function App() {
   return (
     <div className={"app" + (drag?.on ? " tab-dragging" : "")} style={{ "--side-w": `${sideW}px` } as CSSProperties}>
       <TitleBar
+        chatOpen={chatOpen}
+        onChat={() => setChatOpen((v) => !v)}
         onPalette={() => {
           setPaletteApps(false);
           setPaletteOpen(true);
@@ -1497,6 +1505,8 @@ export default function App() {
       >
         {titleStrips}
       </TitleBar>
+      <SearchChat key={`${active.id}:${active.path}`} path={active.path} open={chatOpen} close={() => setChatOpen(false)}
+        showHidden={showHidden} kinds={view.kinds} openTab={openTab} search={searchInPane} />
       <div className="body">
         <Sidebar
           places={places}
