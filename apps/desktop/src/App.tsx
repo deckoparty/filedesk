@@ -32,7 +32,7 @@ import { atStep, LAST_STEP, STEPS, stepOf } from "./SizeLadder";
 import SettingsPanel from "./SettingsPanel";
 import Sidebar from "./Sidebar";
 import { useTileNews } from "./tileNews";
-import TitleBar from "./TitleBar";
+import TitleBar, { FolderMark } from "./TitleBar";
 import SearchChat from "./SearchChat";
 import { useAutoUpdate, useUpdateState } from "./updater";
 import { warmViewers } from "./preload";
@@ -90,8 +90,8 @@ const STRIP_H = 34;
 /** 칸 하나의 가장 좁은 너비 · 낮은 높이(px, 탭 줄 빼고). 비율 하한(MIN_RATIO)만으로는 겹겹이 나눈 칸이 수십 px 로 줄어 목록이 사라진다. */
 const MIN_PANE_PX = 140;
 
-/** 제목 줄 오른쪽 끝의 창 끌기 자리(48) · 창 단추(46×3) 몫. 맨 오른쪽 위 칸의 탭 줄이 제목 줄에서 쓸 수 있는 너비를 셀 때 뺀다. */
-const TITLE_CTRL_PX = 186;
+/** 제목 줄의 빈 드래그 영역. 창 단추 · 명령 · 업데이트는 실제 너비를 더한다. */
+const TITLE_DRAG_PX = 48;
 /** 맨 오른쪽 위 칸의 탭 줄이 제목 줄에서 이보다 좁아지면 제 칸 안에 탭 줄을 둔다. */
 const TITLE_STRIP_MIN_PX = 160;
 
@@ -526,6 +526,7 @@ export default function App() {
 
   // 칸 영역 너비 — 맨 오른쪽 위 칸의 탭 줄을 제목 줄에 둘 수 있는지 셀 때만 쓴다.
   const [paneW, setPaneW] = useState(0);
+  const [controlsWidth, setControlsWidth] = useState(0);
   useEffect(() => {
     const el = panesRef.current;
     if (!el) return;
@@ -534,7 +535,7 @@ export default function App() {
     return () => ro.disconnect();
   }, [chatOpen]);
 
-  /** 탭 줄을 제 칸 안 맨 위에 두는 칸 — 위 가장자리에 닿지 않은 칸, 그리고 제목 줄에서 창 단추에 밀려 너무 좁아지는 맨 오른쪽 위 칸. */
+  /** 창 단추 때문에 맨 오른쪽 탭 줄이 좁아지면 위쪽 탭 줄을 모두 내려 각 칸의 경로와 목록 높이를 맞춘다. */
   const inPane = useMemo(() => {
     const s = new Set<number>();
     if (laid.leaves.length < 2) return s;
@@ -543,9 +544,19 @@ export default function App() {
       if (!atTop(x.r)) s.add(x.leaf.key);
       else if (!right || x.r.x0.f > right.r.x0.f) right = x;
     }
-    if (right && paneW && toPx(minus(right.r.x1, right.r.x0), paneW) - TITLE_CTRL_PX < TITLE_STRIP_MIN_PX) s.add(right.leaf.key);
+    if (right && paneW && toPx(minus(right.r.x1, right.r.x0), paneW) - controlsWidth - TITLE_DRAG_PX < TITLE_STRIP_MIN_PX) {
+      for (const x of laid.leaves) s.add(x.leaf.key);
+    }
     return s;
-  }, [laid, paneW]);
+  }, [laid, paneW, controlsWidth]);
+
+  // 탭을 추가하거나 모드를 바꿔도 각 탭 줄에서 현재 탭은 잘리지 않게 한다.
+  useEffect(() => {
+    if (chatOpen) return;
+    document.querySelectorAll<HTMLElement>('.tabs [role="tab"][aria-selected="true"]').forEach((tab) => {
+      tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+  }, [chatOpen, root, paneW, controlsWidth, inPane]);
   /** 칸 자리 — 제 칸 안에 탭 줄이 있으면 그 높이만큼 내려 앉는다. 그리기 · 놓을 자리 셈이 같은 자리를 쓴다. */
   const paneRect = (x: { leaf: Leaf; r: Rect }): Rect => (inPane.has(x.leaf.key) ? { ...x.r, y0: plus(x.r.y0, len(0, STRIP_H)) } : x.r);
 
@@ -1439,6 +1450,7 @@ export default function App() {
                 }
               }}
             >
+              <FolderMark />
               <span className="tab-name">{tabTitles.get(id) ?? baseName(t.path)}</span>
               {tabs.length > 1 && (
                 <button className="tab-close" aria-label="탭 닫기" onMouseDown={(e) => e.stopPropagation()} onClick={() => closeTab(id)}>
@@ -1456,8 +1468,7 @@ export default function App() {
   };
 
   // 제목 줄 — 위 가장자리에 닿은 칸들의 탭 줄을 왼쪽부터. 사이 5px 은 칸 사이 줄의 연장이라 끌면 그 줄을 끈다.
-  // 맨 오른쪽 위 칸의 탭 줄만 남은 자리를 다 쓰고(뒤에 창 끌기 자리 · 창 단추), 나머지는 제 칸 너비로 고정한다.
-  // 그 칸이 좁아 탭 줄을 제 칸 안으로 내렸으면(inPane) 제목 줄의 남은 자리는 창 끌기 자리가 된다.
+  // 오른쪽 위 칸만 남은 자리를 쓰고 나머지는 제 칸 너비로 고정한다. 좁은 창에서는 모든 탭 줄을 칸 안으로 옮긴다.
   const topLeaves = laid.leaves.filter((x) => atTop(x.r)).sort((a, b) => a.r.x0.f - b.r.x0.f || a.r.x0.p - b.r.x0.p);
   const titleLeaves = topLeaves.filter((x) => !inPane.has(x.leaf.key));
   const titleStrips = titleLeaves.flatMap((x, i) => {
@@ -1501,13 +1512,21 @@ export default function App() {
       <TitleBar
         chatOpen={chatOpen}
         onSettings={() => setSettingsOpen(true)}
-        onChat={() => setChatOpen((v) => !v)}
+        onMode={setChatOpen}
+        onControlsWidth={setControlsWidth}
         onPalette={() => {
           setPaletteApps(false);
           setPaletteOpen(true);
         }}
       >
-        {chatOpen ? <span className="home-brand" data-tauri-drag-region>filedesk</span> : titleStrips}
+        {!chatOpen && (titleLeaves.length ? titleStrips : (
+          <button className="merge-panes" onClick={toggleSplit} title={"나눠 보기 끄기 (Ctrl+\\)"}>
+            <svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="1.5" fill="none" aria-hidden="true">
+              <rect x="2" y="3" width="16" height="14" rx="3"/><path d="M10 3v14"/>
+            </svg>
+            <span>탭으로 모으기</span>
+          </button>
+        ))}
       </TitleBar>
       <SearchChat open={chatOpen} showHidden={showHidden} kinds={view.kinds}
         browse={(path) => { setChatOpen(false); openTab(path); }} />

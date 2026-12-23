@@ -1,6 +1,6 @@
 // 제목 줄 — Windows 창 틀 대신 직접 그린다 (tauri.conf `decorations: false`).
 //
-//   [탭들] [빈 자리 = 창 끌기 · 두 번 누르면 최대화] [팔레트 단추] [새 판 알림] [_ □ ×]
+//   [AI 찾기 / 탐색기] [탭들] [빈 자리 = 창 끌기 · 두 번 누르면 최대화] [팔레트 단추] [새 판 알림] [_ □ ×]
 //   탭 줄이 곧 제목 줄이다 — 창 틀 한 줄 · 탭 한 줄로 두 번 쓰던 위 자리를 한 줄로 줄였다.
 //   창 끌기는 `data-tauri-drag-region` 이 붙은 요소 자신을 누를 때만 된다 (자식 단추 · 탭은 제 일을 한다).
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -10,10 +10,67 @@ import UpdateCard from "./UpdateCard";
 
 const win = getCurrentWindow();
 
-export default function TitleBar({ children, onPalette, chatOpen, onChat, onSettings }: { children: ReactNode; onPalette: () => void; chatOpen: boolean; onChat: () => void; onSettings: () => void }) {
+type TitleProps = {
+  children: ReactNode;
+  chatOpen: boolean;
+  onMode: (chat: boolean) => void;
+  onPalette: () => void;
+  onSettings: () => void;
+  onControlsWidth: (width: number) => void;
+};
+
+export function FolderMark({ size = 15 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      <path d="M2 5q0-1 1-1h5l2 2h7q1 0 1 1v8q0 1-1 1H3q-1 0-1-1Z" />
+      <path d="M2 8h16" />
+    </svg>
+  );
+}
+
+function ModeSwitch({ chatOpen, onMode }: Pick<TitleProps, "chatOpen" | "onMode">) {
+  return (
+    <div className="mode-slot" data-tauri-drag-region>
+      <div className="mode-switch" role="group" aria-label="작업 화면" data-mode={chatOpen ? "chat" : "files"}>
+        <button aria-pressed={chatOpen} onClick={() => onMode(true)} title="AI 찾기 (Ctrl+J)" aria-keyshortcuts="Control+J">
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.45" aria-hidden="true">
+            {[-24, 0, 24].map((angle) => (
+              <rect key={angle} x="5.5" y="3" width="9" height="13" rx="2.4" transform={`rotate(${angle} 10 16)`} />
+            ))}
+          </svg>
+          AI 찾기
+        </button>
+        <button
+          aria-label="파일 탐색기"
+          aria-pressed={!chatOpen}
+          onClick={() => onMode(false)}
+          title="파일 탐색기 (Ctrl+J)"
+          aria-keyshortcuts="Control+J"
+        >
+          <FolderMark size={17} />
+          탐색기
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function TitleBar({ children, onPalette, chatOpen, onMode, onSettings, onControlsWidth }: TitleProps) {
+  const controls = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = controls.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => onControlsWidth(Math.ceil(entry.contentRect.width)));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [onControlsWidth]);
   const [maxed, setMaxed] = useState(false);
   useEffect(() => {
-    const sync = () => win.isMaximized().then(setMaxed).catch(() => {});
+    const sync = () =>
+      win
+        .isMaximized()
+        .then(setMaxed)
+        .catch(() => {});
     sync();
     const off = win.onResized(sync);
     return () => {
@@ -21,58 +78,75 @@ export default function TitleBar({ children, onPalette, chatOpen, onChat, onSett
     };
   }, []);
   return (
-    <header className="titlebar" data-tauri-drag-region>
-      {children}
-      <div className="drag" data-tauri-drag-region />
-      {/* 2026.11.18 : 명령 팔레트가 Ctrl+K 로만 열려 있는 줄도 몰랐다 (사용자 지적). 늘 보이는 단추를 두고 단축키를 함께 적는다.
+    <>
+      <ModeSwitch chatOpen={chatOpen} onMode={onMode} />
+      <header className="titlebar" data-tauri-drag-region>
+        {children}
+        <div className="drag" data-tauri-drag-region />
+        {/* 2026.11.18 : 명령 팔레트가 Ctrl+K 로만 열려 있는 줄도 몰랐다 (사용자 지적). 늘 보이는 단추를 두고 단축키를 함께 적는다.
           목록 위 「찾기」 칸(지금 폴더 안 이름)과 헷갈리지 않게 찾는 대상을 적는다 */}
-      <button className="tb-palette chat-toggle" onClick={onChat} aria-keyshortcuts="Control+J" title={chatOpen ? "파일 탐색기 (Ctrl+J)" : "AI 찾기 (Ctrl+J)"}>
-        {chatOpen ? <svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="1.5" fill="none" aria-hidden="true">
-          <path d="M2 5q0-1 1-1h5l2 2h7q1 0 1 1v8q0 1-1 1H3q-1 0-1-1Z"/><path d="M2 8h16"/>
-        </svg> : <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-          <path d="M4 3.5h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9L4 18v-2.5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"/><path d="M6 8h8M6 11h5"/>
-        </svg>}{chatOpen ? "파일 탐색기" : "AI 찾기"}
-      </button>
-      {!chatOpen && <button className="tb-palette" onClick={onPalette} aria-keyshortcuts="Control+K">
-        <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
-          <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-          <path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-        </svg>
-        <span className="tb-palette-label">앱 · 위치 · 명령</span>
-        <kbd>Ctrl+K</kbd>
-      </button>}
-      {chatOpen && (
-        <button className="home-settings" aria-label="설정" title="설정 (Ctrl+,)" onClick={onSettings}>
-          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" aria-hidden="true">
-            <path d="M2 6h3m4 0h9M2 14h9m4 0h3"/><circle cx="7" cy="6" r="2"/><circle cx="13" cy="14" r="2"/>
-          </svg>
-        </button>
-      )}
-      <UpdateChip />
-      <div className="winctl">
-        <button aria-label="최소화" title="최소화" onClick={() => win.minimize()}>
-          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-            <path d="M0 5.5h10" stroke="currentColor" />
-          </svg>
-        </button>
-        <button aria-label={maxed ? "이전 크기로" : "최대화"} title={maxed ? "이전 크기로" : "최대화"} onClick={() => win.toggleMaximize()}>
-          {maxed ? (
-            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-              <path d="M2.5 2.5V.5h7v7h-2M.5 2.5h7v7h-7z" fill="none" stroke="currentColor" />
-            </svg>
-          ) : (
-            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-              <path d="M.5.5h9v9h-9z" fill="none" stroke="currentColor" />
-            </svg>
+        <div ref={controls} className="window-actions">
+          {!chatOpen && (
+            <button
+              className="tb-palette"
+              onClick={onPalette}
+              aria-label="앱 · 위치 · 명령"
+              title="앱 · 위치 · 명령 (Ctrl+K)"
+              aria-keyshortcuts="Control+K"
+            >
+              <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                <path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+              <span className="tb-palette-label">앱 · 위치 · 명령</span>
+              <kbd>Ctrl+K</kbd>
+            </button>
           )}
-        </button>
-        <button className="close" aria-label="닫기" title="닫기" onClick={() => win.close()}>
-          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-            <path d="M.5.5l9 9M9.5.5l-9 9" stroke="currentColor" />
-          </svg>
-        </button>
-      </div>
-    </header>
+          {chatOpen && (
+            <button className="home-settings" aria-label="설정" title="설정 (Ctrl+,)" onClick={onSettings}>
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.55"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M2 6h3m4 0h9M2 14h9m4 0h3" />
+                <circle cx="7" cy="6" r="2" />
+                <circle cx="13" cy="14" r="2" />
+              </svg>
+            </button>
+          )}
+          <UpdateChip />
+          <div className="winctl">
+            <button aria-label="최소화" title="최소화" onClick={() => win.minimize()}>
+              <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                <path d="M0 5.5h10" stroke="currentColor" />
+              </svg>
+            </button>
+            <button aria-label={maxed ? "이전 크기로" : "최대화"} title={maxed ? "이전 크기로" : "최대화"} onClick={() => win.toggleMaximize()}>
+              {maxed ? (
+                <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                  <path d="M2.5 2.5V.5h7v7h-2M.5 2.5h7v7h-7z" fill="none" stroke="currentColor" />
+                </svg>
+              ) : (
+                <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                  <path d="M.5.5h9v9h-9z" fill="none" stroke="currentColor" />
+                </svg>
+              )}
+            </button>
+            <button className="close" aria-label="닫기" title="닫기" onClick={() => win.close()}>
+              <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                <path d="M.5.5l9 9M9.5.5l-9 9" stroke="currentColor" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+    </>
   );
 }
 

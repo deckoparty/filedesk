@@ -1,14 +1,8 @@
-.app.search-home { grid-template-columns: minmax(0,1fr); }
-.search-home > .titlebar { grid-column: 1; background: var(--paper); height: 46px; align-items: center; }
-.home-brand { display: flex; align-items: center; align-self: stretch; padding: 0 22px; font-size: 17px; letter-spacing: -.055em; font-weight: 650; }
+.search-home > .titlebar { background: var(--paper); }
 .home-settings { width: 32px; height: 32px; display: grid; place-items: center; color: var(--ink-2); border-radius: 50%; margin: 0 12px 0 2px; }
 .home-settings:hover { background: var(--hover); color: var(--ink); }
-.search-home .winctl { align-self: stretch; }
-.titlebar .chat-toggle { flex: none; white-space: nowrap; color: var(--accent); }
-.search-home .titlebar .chat-toggle { color: var(--ink-2); background: transparent; }
-.search-home .titlebar .chat-toggle:hover { background: var(--hover); }
 .file-chat:not([hidden]) {
-  grid-area: 2 / 1;
+  grid-area: 2 / 1 / 3 / -1;
   min-width: 0;
   position: relative;
   display: flex;

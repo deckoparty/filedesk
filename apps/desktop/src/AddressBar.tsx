@@ -76,13 +76,19 @@ const AddressBar = forwardRef<AddressHandle, Props>(function AddressBar(p, ref) 
     <header className="head">
       <div className="nav-btns">
         <button onClick={p.onBack} disabled={!p.canBack} title="뒤로 (Alt+←)" aria-label="뒤로">
-          ←
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M16 10H4m6-6-6 6 6 6"/>
+          </svg>
         </button>
         <button onClick={p.onFwd} disabled={!p.canFwd} title="앞으로 (Alt+→)" aria-label="앞으로">
-          →
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 10h12m-6-6 6 6-6 6"/>
+          </svg>
         </button>
         <button onClick={p.onUp} disabled={!p.canUp} title="위로 (Alt+↑)" aria-label="위로">
-          ↑
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M10 16V4m-6 6 6-6 6 6"/>
+          </svg>
         </button>
       </div>
       {editing ? (
@@ -122,7 +128,7 @@ const AddressBar = forwardRef<AddressHandle, Props>(function AddressBar(p, ref) 
               >
                 {s.label}
               </button>
-              {i < segs.length - 1 && <span className="crumb-sep">/</span>}
+              {i < segs.length - 1 && <span className="crumb-sep" aria-hidden="true">›</span>}
             </span>
           ))}
         </div>

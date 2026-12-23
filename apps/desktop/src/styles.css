@@ -6,6 +6,7 @@
   /* 2026.11.11 : 화면 색 고르기 — 기본은 시스템(Windows 밝게 · 어둡게)을 따르고, data-theme 로 하나를 고정한다.
      값마다 light-dark(밝게, 어둡게) 한 줄로 둔다 — 밝은 표 · 어두운 표를 따로 두면 한쪽만 고치는 일이 생긴다. */
   color-scheme: light dark;
+  --title-h: 50px;
 }
 /* 공통 변수와 쪽빛. [data-palette="blue"] 를 함께 단 것은 설정의 색 구성 견본이 이 값으로 그려지게 하려는 것이다.
    color-scheme 을 위 :root 에 따로 둔 까닭: 견본에까지 「light dark」가 다시 걸리면 어둡게로 고정해도 견본은 시스템 색을 따른다. */
@@ -292,6 +293,7 @@ button:disabled {
 /* 뼈대: 왼쪽 열이 위아래를 다 차지하고, 탭은 화면 위에만 — 탭이 왼쪽까지 덮어 과업 줄을 밀어내지 않게 */
 .app {
   display: grid;
+  background: var(--side);
   /* 왼쪽 열 너비는 끌어서 바꾼다 (App sideW → --side-w · 2026.11.18) */
   grid-template-columns: var(--side-w, 228px) 1fr;
   /* minmax(0, …) — 칸 안이 넘쳐도 줄 높이가 창보다 커지지 않게 (기본 최소 높이는 내용 높이다) */
@@ -303,13 +305,78 @@ button:disabled {
   display: contents;
 }
 
+/* 두 화면의 고정 전환기. 선택 표시만 움직인다. */
+.mode-slot {
+  grid-area: 1 / 1;
+  height: var(--title-h);
+  display: grid;
+  place-items: center;
+  padding: 0 10px;
+}
+.search-home .mode-slot { background: var(--paper); }
+.mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  position: relative;
+  width: min(100%, 202px);
+  padding: 3px;
+  border-radius: 13px;
+  background: light-dark(rgb(20 20 20 / 6%), rgb(255 255 255 / 5%));
+}
+.mode-switch::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc(50% - 3px);
+  background: light-dark(var(--raise), color-mix(in srgb, var(--raise) 88%, var(--ink)));
+  box-shadow: 0 1px 4px light-dark(#19191418, #0003), inset 0 0 0 1px var(--line);
+  border-radius: 10px;
+  transition: transform .28s cubic-bezier(.22,.82,.23,1);
+}
+.mode-switch[data-mode="files"]::before { transform: translateX(100%); }
+.mode-switch button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  border-radius: 10px;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--muted);
+  transition: color .18s;
+}
+.mode-switch button:hover { color: var(--ink); }
+.mode-switch button[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+.mode-switch button[aria-pressed="true"] svg { color: var(--accent); }
+.mode-switch button:focus-visible { outline: 2px solid var(--focus); }
+.mode-switch svg { transition: transform .2s; }
+.mode-switch button:active svg { transform: scale(.88); }
+.window-actions { display: flex; flex: none; align-items: center; }
+.merge-panes {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.merge-panes:hover { background: var(--hover); }
+.merge-panes span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.merge-panes svg { flex: none; }
+.window-actions .winctl { align-self: stretch; }
+
 /* ── 제목 줄: 창 틀을 직접 그린다 (decorations: false). 탭 줄이 곧 제목 줄 — 빈 자리를 잡아 창을 끈다 ── */
 .titlebar {
   grid-column: 2;
   grid-row: 1;
   display: flex;
   align-items: stretch;
-  height: 38px;
+  height: var(--title-h);
   min-width: 0;
 }
 .titlebar .drag {
@@ -341,17 +408,18 @@ button:disabled {
   flex: none;
   margin-right: 10px;
   padding: 0 6px 0 10px;
-  height: 26px;
+  height: 30px;
   display: flex;
   align-items: center;
   gap: 8px;
-  border-radius: 6px;
-  background: var(--hover);
+  border-radius: 10px;
+  background: transparent;
   color: var(--muted);
   font-size: 12px;
   white-space: nowrap;
 }
 .tb-palette:hover {
+  background: var(--hover);
   color: var(--ink);
 }
 .tb-palette kbd {
@@ -361,7 +429,7 @@ button:disabled {
   font: inherit;
   font-size: 11px;
 }
-@media (max-width: 900px) {
+@media (max-width: 1050px) {
   .tb-palette-label {
     display: none;
   }
@@ -561,10 +629,11 @@ button:disabled {
   flex: 0 1 auto;
   min-width: 0;
   align-items: stretch;
-  gap: 2px;
-  padding: 0 0 0 16px;
+  gap: 4px;
+  padding: 0 6px;
   overflow-x: auto;
   scrollbar-width: none;
+  scroll-padding-inline: 6px 36px;
 }
 /* 2026.11.18 : 글자 길이를 따르던 너비를 한 너비로 고정했다 (사용자 요청). 탭마다 너비가 달라 닫기 단추 · 다음 탭 자리가
    이름에 따라 흔들렸다. 긴 이름은 말줄임 · 전체는 마우스를 올리면 나온다. 넘치면 탭 줄이 옆으로 밀린다 (.tabs overflow). */
@@ -573,29 +642,24 @@ button:disabled {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 4px;
-  width: 168px;
-  padding: 0 4px 0 10px;
+  gap: 5px;
+  width: clamp(140px, 15vw, 168px);
+  align-self: center;
+  height: 32px;
+  border-radius: 10px;
+  padding: 0 6px 0 10px;
   color: var(--muted);
   cursor: pointer;
 }
-.tab:hover {
-  color: var(--ink-2);
-}
+.tab:hover { color: var(--ink-2); background: var(--hover); }
 .tab.active {
+  background: var(--raise);
+  box-shadow: inset 0 0 0 1px var(--line), 0 1px 3px #00000008;
   color: var(--ink);
   font-weight: 600;
 }
-.tab.active::after {
-  content: "";
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--accent);
-}
+.tab svg { flex: none; }
+.tab.active svg { color: var(--accent); }
 .tab-name {
   flex: 1;
   min-width: 0;
@@ -619,6 +683,7 @@ button:disabled {
   color: var(--ink);
 }
 .tab-add {
+  flex: none;
   align-self: center;
   width: 24px;
   height: 24px;
@@ -658,7 +723,7 @@ button:disabled {
 }
 .side {
   grid-column: 1;
-  grid-row: 1 / 3;
+  grid-row: 2;
   background: var(--side);
   overflow-y: auto;
   padding: 0 10px 12px;
@@ -666,9 +731,7 @@ button:disabled {
   flex-direction: column;
   gap: 18px;
 }
-/* 맨 위 띠 — 창을 끄는 자리. 목록을 내려도 위에 남는다. 아래 gap 은 지운다 (첫 구획이 띠 바로 밑에서 시작)
-   2026.11.25 : 38px → 12px (사용자 지적 「상단 여백이 애매」). 제목 줄 높이만큼 비워 두니 아무것도 없는 띠가 첫 구획 위에 떠 있었다.
-   이제 첫 구획 머리(「이 PC」)가 탭 제목과 같은 높이에 선다. 창은 제목 줄 빈 자리 · 이 띠에서 끈다 */
+/* 옆 목록을 내려도 남는 작은 끌기 영역. */
 .side-drag {
   position: sticky;
   top: 0;
@@ -679,8 +742,8 @@ button:disabled {
   background: var(--side);
 }
 .side h2 {
-  margin: 0 8px 4px;
-  font-size: 11.5px;
+  margin: 0 8px 7px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--muted);
@@ -689,6 +752,18 @@ button:disabled {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+.side, .panes { transition: opacity .16s ease-out; }
+@starting-style {
+  .side, .panes { opacity: 0; }
+}
+.side :is(.known-tile, .nav-item, .side-empty) {
+  border-radius: 10px;
+  transition: background .14s, color .14s;
+}
+.side :is(.known-tile, .nav-item).current {
+  background: color-mix(in srgb, var(--raise) 75%, var(--sel));
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .nav-item {
   position: relative;
@@ -788,6 +863,8 @@ button:disabled {
 
 /* ── 화면 ── */
 .panes {
+  background: var(--paper);
+  border-top-left-radius: 18px;
   /* 한 칸일 때도 위치 기준이다 — 아니면 탭을 끌어 처음 나눌 때 놓을 자리 덮개(.split-drop)가 창 전체를 기준으로 서서
      왼쪽 열 · 제목 줄 위에 그려진다 (2026.12.01 사용자 지적) */
   position: relative;
@@ -815,9 +892,10 @@ button:disabled {
   gap: 10px;
   padding: 10px 16px 8px 12px;
 }
-.nav-btns {
-  display: flex;
-}
+.nav-btns { display: flex; gap: 1px; }
+.nav-btns button { display: grid; place-items: center; }
+.nav-btns svg { transition: transform .15s; }
+.nav-btns button:active:not(:disabled) svg { transform: scale(.86); }
 .nav-btns button {
   width: 28px;
   height: 28px;
@@ -871,9 +949,9 @@ button:disabled {
 }
 .crumb.here {
   color: var(--ink);
-  font-size: 19px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
   line-height: 30px;
 }
 .crumb-sep {
@@ -943,10 +1021,10 @@ button:disabled {
 }
 .filter {
   width: 180px;
-  height: 28px;
-  padding: 0 10px;
+  height: 30px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 11px;
   background: var(--hover);
   color: var(--ink);
   font: inherit;
@@ -1106,7 +1184,7 @@ body.col-resizing * {
   bottom: 0;
   left: -0.5px;
   width: 1px;
-  background: var(--line);
+  background: color-mix(in srgb, var(--line) 52%, transparent);
 }
 .pane:has(.col-grips .col-1 > .resizer:hover) .guide.col-1::before,
 .pane:has(.col-grips .col-2 > .resizer:hover) .guide.col-2::before,
@@ -1776,9 +1854,7 @@ button.side-empty:hover {
 .tabs.dim .tab.active {
   color: var(--ink-2);
 }
-.tabs.dim .tab.active::after {
-  background: var(--faint);
-}
+.tabs.in-pane .tab { height: 28px; border-radius: 8px; width: min(168px, max(96px, 100% - 34px)); }
 /* 2026.11.18 : 칸 사이를 1px 선에서 왼쪽 열 바탕색 띠(칸 사이 5px 전부)로 바꿨다. 열 경계선과 같은 선이라
    「여기가 칸 경계인지 열 경계인지」 갈리지 않았다 (사용자 지적). 띠는 왼쪽 열과 같은 면이라 칸들이 그 위에 놓인 판으로 읽힌다. */
 .divider {
@@ -1890,19 +1966,7 @@ body.resizing-y * {
   width: 3px;
   background: var(--focus);
 }
-.tab.cur {
-  color: var(--ink-2);
-}
-.tab.cur::after {
-  content: "";
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--faint);
-}
+.tab.cur { background: var(--hover); color: var(--ink-2); }
 .tab.dragging {
   opacity: 0.4;
 }
@@ -1918,8 +1982,17 @@ body.resizing-y * {
 }
 /* 탭 줄 끝에 놓을 자리 — 「+」 앞에 한 가닥 */
 .tab-add {
-  position: relative;
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: var(--side);
+  box-shadow: 0 0 0 4px var(--side);
 }
+.tabs.in-pane .tab-add {
+  background: var(--paper);
+  box-shadow: 0 0 0 4px var(--paper);
+}
+.tabs .tab-add:hover { background: color-mix(in srgb, var(--paper) 90%, var(--ink)); }
 .tabs.drop-end .tab-add::before {
   content: "";
   position: absolute;
@@ -2993,7 +3066,7 @@ body.resizing-y * {
 /* 2026.11.12 : 설정은 가운데 모달 → 오른쪽 옆판. 보기 크기 · 보일 열 · 화면 색 · 날짜 꼴처럼 목록 모양을 바꾸는 설정이 많은데,
    어둡게 깐 바탕 아래로 목록이 가려 바꾼 결과를 볼 수 없었다. 바탕을 어둡게 하지 않고 제목 줄 아래 오른쪽에 붙여, 왼쪽에 목록이 그대로 보인다 */
 .set-backdrop.sheet {
-  top: 38px;
+  top: var(--title-h);
   display: flex;
   justify-content: flex-end;
   background: transparent;
@@ -3307,7 +3380,7 @@ body.resizing-y * {
   align-content: start;
   gap: 4px;
   padding: 8px 6px 6px;
-  border-radius: 8px;
+  border-radius: 14px;
   text-align: center;
   transition: background-color 0.08s ease;
 }
@@ -3768,8 +3841,10 @@ body.resizing-y * {
 .row {
   transition: background-color 0.08s ease;
 }
+.tile-pic > img { transition: transform .18s ease; }
+.tile:hover:not(.selected) .tile-pic > img { transform: translateY(-2px); }
 .tab {
-  transition: color 0.12s ease;
+  transition: color .14s, background .14s;
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -4830,7 +4905,7 @@ body.resizing-y * {
 /* 확대 · 크게 보기 (2026.11.25) — 크게 보기는 나눈 칸 · 탭을 그대로 두고 이 보기만 왼쪽 열 오른쪽 전체(제목 줄 아래)를 덮는다 */
 .viewer.max {
   position: fixed;
-  top: 38px;
+  top: var(--title-h);
   left: var(--side-w, 228px);
   right: 0;
   bottom: 0;
@@ -5328,6 +5403,44 @@ body.resizing-y * {
 }
 .filter-box .filter {
   width: 100%;
+}
+/* 좁은 칸은 빈 찾기 칸을 돋보기로 접는다. 입력하거나 Ctrl+F로 들어오면 경로 아래로 펼친다. */
+@container pane (max-width: 490px) {
+  .head { gap: 6px; padding-inline: 8px; flex-wrap: wrap; }
+  .nav-btns button { width: 24px; }
+  .crumb.here { font-size: 15px; }
+  .head-right { gap: 4px; }
+  .head-right:has(.filter:focus, .filter:not(:placeholder-shown)) {
+    flex: 1 1 100%;
+  }
+  .head-right:has(.filter:focus, .filter:not(:placeholder-shown)) .filter-box { flex: 1; }
+  .head:not(:has(.scope)) .filter-box:has(input:placeholder-shown):not(:focus-within) {
+    flex: 0 0 28px;
+    min-width: 28px;
+    width: 28px;
+  }
+  .filter-box:has(input:placeholder-shown):not(:focus-within) .filter-key { display: none; }
+  .filter-box:has(input:placeholder-shown):not(:focus-within) .filter {
+    padding: 0;
+    cursor: pointer;
+    background: transparent;
+  }
+  .filter-box:not(:focus-within) .filter::placeholder { color: transparent; }
+  .filter-box:has(input:placeholder-shown):not(:focus-within)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 16px;
+    height: 16px;
+    pointer-events: none;
+    background: var(--ink-2);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.8'%3E%3Ccircle cx='8.5' cy='8.5' r='6'/%3E%3Cpath d='M13 13l5 5'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+}
+@container pane (max-width: 260px) {
+  .head .crumbs, .head .path-input { flex: 1 1 100%; order: 3; }
+  .head-right { margin-left: auto; }
 }
 .filter-box:has(.save-smart) .filter {
   padding-right: 44px;
