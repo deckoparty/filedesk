@@ -39,7 +39,7 @@
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDIxMEM1QTM5RTA5RUU2ODQKUldTRTVwN2dPVm9NSWE2VHFaOW1QRVJyQmtlQzhuTFBqUlo2cGdlNFl1MEZQNVhpeUVIbk5pU0EK",
-      "endpoints": ["https://github.com/a7garden/filedesk/releases/latest/download/latest.json"],
+      "endpoints": ["https://github.com/deckoparty/filedesk/releases/latest/download/latest.json"],
       "windows": { "installMode": "quiet" }
     }
   }
