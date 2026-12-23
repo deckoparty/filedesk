@@ -43,15 +43,15 @@ export default function SideLayout({ view, setView }: { view: ViewPrefs; setView
 /** 구획 안에 든 것의 윤곽 — 사이드바에서 그 구획이 차지하는 꼴을 흐린 선으로. 읽을 글은 없다 (aria-hidden). */
 function Sketch({ id }: { id: SideId }) {
   const line = (w: number, lead = true) => (
-    <span className="sk-row">
-      {lead && <span className="sk-lead" />}
-      <span className="sk-bar" style={{ width: `${w}%` }} />
+    <span className="mini-row">
+      {lead && <span className="mini-lead" />}
+      <span className="mini-bar" style={{ width: `${w}%` }} />
     </span>
   );
   return (
     <span className="side-sketch" aria-hidden="true">
       {id === "pc" && (
-        <span className="sk-tiles">
+        <span className="mini-tiles">
           <span />
           <span />
           <span />
@@ -77,7 +77,7 @@ function Sketch({ id }: { id: SideId }) {
       )}
       {id === "links" && line(50)}
       {id === "tags" && (
-        <span className="sk-dots">
+        <span className="mini-dots">
           {Array.from({ length: 7 }, (_, k) => (
             <span key={k} />
           ))}

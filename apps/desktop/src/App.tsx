@@ -1295,6 +1295,7 @@ export default function App() {
     const onKeyFirst = (e: KeyboardEvent) => {
       if (!e.ctrlKey || e.altKey) return;
       const k = e.key.toLowerCase();
+      if (settingsOpen && e.key !== ",") return;
       if (k === "j" && !e.shiftKey) {
         e.preventDefault();
         e.stopPropagation();
@@ -1324,7 +1325,7 @@ export default function App() {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("mouseup", onMouse);
     };
-  }, [chatOpen, fgLeaf, active, openTab, closeTab, navigate, showTab, toggleSplit]);
+  }, [chatOpen, settingsOpen, fgLeaf, active, openTab, closeTab, navigate, showTab, toggleSplit]);
 
   // ───────── [6] 명령 팔레트 ─────────
 
@@ -1511,10 +1512,11 @@ export default function App() {
     <div className={"app" + (chatOpen ? " search-home" : "") + (drag?.on ? " tab-dragging" : "")} style={{ "--side-w": `${sideW}px` } as CSSProperties}>
       <TitleBar
         chatOpen={chatOpen}
-        onSettings={() => setSettingsOpen(true)}
-        onMode={setChatOpen}
+        onSettings={() => setSettingsOpen((value) => !value)}
+        onMode={(chat) => { setSettingsOpen(false); setChatOpen(chat); }}
         onControlsWidth={setControlsWidth}
         onPalette={() => {
+          setSettingsOpen(false);
           setPaletteApps(false);
           setPaletteOpen(true);
         }}

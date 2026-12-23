@@ -14,7 +14,7 @@
 //   「어디 있었지」를 찾아 목차를 눌러 봐야 했고, 입력 칸만으로는 바꾼 결과를 알 수 없었다. 이제 설정마다 그 결과를 그 자리에 그린다.
 //   화면 색 단추를 왼쪽 아래에서 여기로 옮겼다.
 //   설정은 바꾸는 즉시 목록에 쓰고 저장한다 — 「저장」 단추가 없다.
-//   2026.11.12 : 가운데 모달 → 오른쪽 옆판 (styles.css 「.set-backdrop.sheet」). 바탕을 어둡게 하지 않아 바꾼 결과가 왼쪽 목록에 바로 보인다.
+//   탐색기는 넓은 창에서 오른쪽에 설정을 띄워 바뀐 목록을 왼쪽에 남긴다. 채팅과 좁은 창에서는 중앙에 둔다.
 //   2026.11.11 : 「문서 저장소」(연도별 프로젝트) · 「이름 규칙」(판을 묶을 때 뗄 과업 이름 · 사람 이름 · 상태어)을 뺐다.
 //                일반 파일 탐색기에 한 과업에만 맞는 설정이었다 — 상태어는 고정 목록, 작성자 꼬리는 이름 꼴로 추정한다 (fd-core docname).
 import { useEffect, useRef, useState } from "react";
@@ -49,17 +49,18 @@ type Props = {
 };
 
 const SECTIONS = [
-  { id: "view", label: "보기" },
-  { id: "list", label: "목록" },
-  { id: "open", label: "열기" },
-  { id: "theme", label: "화면 색" },
-  { id: "icons", label: "아이콘" },
-  { id: "kinds", label: "종류" },
-  { id: "index", label: "색인" },
-  { id: "skill", label: "에이전트 스킬" },
-  { id: "update", label: "업데이트" },
+  { id: "view", label: "보기", tags: "사이드바 숨김 파일 크기 격자 미리보기", icon: "M3 3h18v18H3zM3 9h18M10 9v12" },
+  { id: "list", label: "목록", tags: "정렬 폴더 용량 판 관리 찾기 제외", icon: "M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11" },
+  { id: "open", label: "열기", tags: "시작 폴더 기본 탐색기 연결 프로그램", icon: "M3 6a1 1 0 0 1 1-1h6l2 2h8a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 10h18" },
+  { id: "theme", label: "화면 색", tags: "테마 다크 모드 라이트 밝기 팔레트", icon: "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18Zm0 0v18m3-16v14m3-12v10" },
+  { id: "icons", label: "아이콘", tags: "아이콘 팩", icon: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" },
+  { id: "kinds", label: "종류", tags: "확장자 파일 형식", icon: "M3 4h9l9 9-8 8-10-10zM8 8h.5v.5H8z" },
+  { id: "index", label: "색인", tags: "검색 본문 드라이브 서비스", icon: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 6 6" },
+  { id: "skill", label: "에이전트 스킬", tags: "AI CLI Claude Codex Pi", icon: "m8 6-6 6 6 6m8-12 6 6-6 6m-3-14-2 16" },
+  { id: "update", label: "업데이트", tags: "버전 새 판", icon: "M20 10a8 8 0 0 0-14-3L4 9m0-5v5h5m-5 5a8 8 0 0 0 14 3l2-2m0 5v-5h-5" },
 ] as const;
 type SectionId = (typeof SECTIONS)[number]["id"];
+const clean = (s: string) => s.replace(/\s+/g, "").toLowerCase();
 
 /** 크기 꼴 견본 — 흔한 한글 문서 크기. */
 const SIZE_SAMPLE = { isDir: false, size: 2_450_000 } as Entry;
@@ -79,6 +80,18 @@ export default function SettingsPanel(props: Props) {
   const { current, view, setView, zoomAll, showHidden, setShowHidden, theme, setTheme, palette, setPalette, resetCols, start, setStart, onClose } = props;
   const body = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<SectionId>("view");
+  const queryBox = useRef<HTMLInputElement>(null);
+  const [{ filter, matches }, setSearch] = useState<{ filter: string; matches: readonly (typeof SECTIONS)[number][] }>({
+    filter: "", matches: SECTIONS,
+  });
+  // 읽고 있는 설정의 실제 항목 이름도 찾는다. 입력 시에만 읽고 렌더링 중에는 DOM에 접근하지 않는다.
+  const setFilter = (value: string) => {
+    const q = clean(value);
+    const matches = q ? SECTIONS.filter(({ id, label, tags }) =>
+      clean(label + " " + tags).includes(q) || clean(body.current?.querySelector(`#set-${id}`)?.textContent ?? "").includes(q)
+    ) : SECTIONS;
+    setSearch({ filter: value, matches });
+  };
   /** 색 구성 풀이 줄이 말할 구성 — 견본에 마우스 · 초점이 올라간 것. 없으면 고른 구성. */
   const [palPeek, setPalPeek] = useState<Palette | null>(null);
   const [skill, setSkill] = useState<SkillStatus | null>(null);
@@ -113,15 +126,33 @@ export default function SettingsPanel(props: Props) {
   }, []);
 
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+    const previous = document.activeElement;
+    queryBox.current?.focus();
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, []);
+
+  useEffect(() => {
+    const keys = (e: KeyboardEvent) => {
+      if (e.isComposing) return;
+      if (e.ctrlKey && e.key.toLowerCase() === "f") {
+        e.preventDefault();
         e.stopPropagation();
-        onClose();
+        queryBox.current?.focus();
+        queryBox.current?.select();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        if (filter) {
+          setFilter("");
+          queryBox.current?.focus();
+        } else onClose();
       }
     };
-    window.addEventListener("keydown", esc, true);
-    return () => window.removeEventListener("keydown", esc, true);
-  }, [onClose]);
+    window.addEventListener("keydown", keys, true);
+    return () => window.removeEventListener("keydown", keys, true);
+  }, [filter, onClose]);
 
   // 마지막 구획 밑 여백 — 끝 구획이 짧아도 그 머리가 본문 맨 위까지 올라오게.
   // 2026.11.24 : 「업데이트」가 짧아 바로 위 「에이전트 스킬」 머리가 위로 올라오기 전에 바닥에 닿았고, 바닥이면 마지막 구획을 고르는 규칙 때문에
@@ -131,7 +162,7 @@ export default function SettingsPanel(props: Props) {
     const el = body.current;
     const last = el?.querySelector<HTMLElement>(`#set-${SECTIONS[SECTIONS.length - 1].id}`);
     if (!el || !last) return;
-    const ro = new ResizeObserver(() => setTail(Math.max(0, el.clientHeight - last.offsetHeight - 48)));
+    const ro = new ResizeObserver(() => setTail(Math.max(0, el.clientHeight - last.offsetHeight - 24)));
     ro.observe(el);
     ro.observe(last);
     return () => ro.disconnect();
@@ -155,17 +186,20 @@ export default function SettingsPanel(props: Props) {
     el.addEventListener("scroll", on, { passive: true });
     return () => el.removeEventListener("scroll", on);
   }, []);
-  // 목차를 누르면 그 구획 머리를 맨 위에. 2026.11.24 : 구획은 보일 때 그려(content-visibility) 그 전에는 어림 높이(420px)라,
-  //   부드럽게 한 번 옮기면 지나는 구획이 실제 높이로 바뀌며 엉뚱한 자리에 멈췄다 — 그린 뒤 몇 번 다시 맞춘다.
   const jump = (id: SectionId) => {
-    const t = body.current?.querySelector<HTMLElement>(`#set-${id}`);
-    if (!t) return;
-    let n = 0;
-    const step = () => {
-      t.scrollIntoView({ block: "start" });
-      if (++n < 5) requestAnimationFrame(step);
-    };
-    step();
+    const el = body.current;
+    const section = el?.querySelector<HTMLElement>(`#set-${id}`);
+    if (!el || !section) return;
+    const needle = clean(filter);
+    const find = (selector: string) => Array.from(section.querySelectorAll<HTMLElement>(selector))
+      .find((row) => clean(row.textContent ?? "").includes(needle));
+    const item = needle && (find(".set-check, .palette-card, .side-mock-sec, .pick-opt") || find(".set-line, .set-note"));
+    setFilter("");
+    el.querySelector(".setting-hit")?.classList.remove("setting-hit");
+    if (item) item.classList.add("setting-hit");
+    const top = (item || section).getBoundingClientRect().top - el.getBoundingClientRect().top;
+    el.scrollTop += top - (item ? 68 : 0);
+    setAt(id);
   };
 
   useEffect(() => {
@@ -194,7 +228,7 @@ export default function SettingsPanel(props: Props) {
 
   const check = (label: string, on: boolean, set: (v: boolean) => void, hint?: string) => (
     <label className="set-check">
-      <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} />
+      <input className="switch" type="checkbox" role="switch" checked={on} onChange={(e) => set(e.target.checked)} />
       <span>{label}</span>
       {hint && <span className="muted set-hint">{hint}</span>}
     </label>
@@ -239,15 +273,41 @@ export default function SettingsPanel(props: Props) {
     });
 
   return (
-    <div className="set-backdrop sheet" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="settings" role="dialog" aria-modal="true" aria-label="설정">
+    <div className="set-backdrop sheet preferences" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="settings" role="dialog" aria-modal="true" aria-label="설정" onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key !== "Tab") return;
+        const nodes = Array.from(e.currentTarget.querySelectorAll<HTMLElement>(
+          'button:enabled, input:enabled, textarea:enabled, select:enabled, [tabindex="0"], summary'
+        )).filter((node) => node.tabIndex >= 0 && node.getClientRects().length);
+        const first = nodes[0], last = nodes.at(-1);
+        if ((e.shiftKey && e.target === first) || (!e.shiftKey && e.target === last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first)?.focus();
+        }
+      }}>
         <nav className="set-nav" aria-label="설정 목차">
           <h2>설정</h2>
-          {SECTIONS.map((s) => (
-            <button key={s.id} aria-current={at === s.id ? "location" : undefined} onClick={() => jump(s.id)}>
+          <label className="settings-search">
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+              <circle cx="8.5" cy="8.5" r="6" /><path d="m13 13 5 5" />
+            </svg>
+            <input ref={queryBox} type="search" aria-label="설정 검색" placeholder="설정 검색" value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing && matches.length) jump(matches[0].id);
+              }}
+            />
+          </label>
+          {matches.map((s) => (
+            <button key={s.id} className="settings-link" aria-current={at === s.id ? "location" : undefined} onClick={() => jump(s.id)}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d={s.icon} />
+              </svg>
               {s.label}
             </button>
           ))}
+          {!matches.length && <p role="status" className="set-hint muted">일치하는 설정이 없습니다.</p>}
           {/* 판 표시 — 누르면 「업데이트」 구획. 새 판이 있으면 점과 새 판 번호 */}
           <button className={"set-ver" + (upd.update && (upd.phase === "available" || upd.phase === "downloading") ? " has-new" : "")} onClick={() => jump("update")}>
             <span>filedesk {version && `v${version}`}</span>
@@ -260,7 +320,9 @@ export default function SettingsPanel(props: Props) {
             <path d="M.5.5l9 9M9.5.5l-9 9" stroke="currentColor" />
           </svg>
         </button>
-        <div className="set-body" ref={body}>
+        <div className="set-body" ref={body} onAnimationEnd={(e) => {
+          if (e.animationName === "setting-hit") (e.target as HTMLElement).classList.remove("setting-hit");
+        }}>
 
           <section id="set-view" aria-labelledby="h-view">
             <h3 id="h-view">보기</h3>
@@ -294,7 +356,7 @@ export default function SettingsPanel(props: Props) {
                   ))}
                 </div>
                 <p className="muted set-hint">
-                  눌러서 켜고 끄기 · 목록 빈 곳이나 열 머리를 오른쪽 클릭해도 고른다 · 너비는 열 경계선을 끌어 조절 ·{" "}
+                  표시할 열을 선택하세요.{" "}
                   <button className="link-btn" onClick={resetCols}>
                     너비 처음대로
                   </button>
@@ -321,7 +383,7 @@ export default function SettingsPanel(props: Props) {
               <span className="set-label">사이드바</span>
               <div>
                 <SideLayout view={view} setView={setView} />
-                <p className="muted set-hint">손잡이를 끌어 순서 바꾸기 · 끈 위젯은 사이드바에서 숨김 · 사이드바에서 오른쪽 단추 › 사이드바 편집으로도 바꾼다</p>
+                <p className="muted set-hint">손잡이를 끌어 순서를 바꾸고, 스위치로 표시할 항목을 고르세요.</p>
               </div>
             </div>
           </section>
