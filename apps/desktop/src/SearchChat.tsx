@@ -1,28 +1,128 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { api, type QueryResult } from "./api";
-import { baseName, errText, formatSize, parentOf, type KindDef } from "./util";
+import { api, iconUrl, type Found, type QueryResult } from "./api";
+import { errText, formatDate, formatSize, parentOf, type KindDef } from "./util";
 import { kindTable, tzOffset } from "./query";
-import type { FindScope } from "./Palette";
+import { localPlan, type Plan } from "./searchPlan";
 import "./searchChat.css";
 
-const engines = { codex: "Codex", claude: "Claude", pi: "Pi", local: "직접 검색" };
+const engines = { codex: "Codex", claude: "Claude", pi: "Pi", local: "기기 내 검색" };
 type Engine = keyof typeof engines;
-type Plan = { query: string; content: boolean };
-type Turn = { question: string; plan: Plan; result: QueryResult; engine: Engine };
-type Props = {
-  path: string;
-  open: boolean;
-  close: () => void;
-  showHidden: boolean;
-  kinds: KindDef[];
-  openTab: (path: string) => void;
-  search: (query: string, scope: FindScope) => void;
-};
+type Turn = { id: number; question: string; plan: Plan; result: QueryResult; engine: Engine };
+type Props = { open: boolean; showHidden: boolean; kinds: KindDef[]; browse: (path: string) => void; settings: () => void };
+const suggestions = ["최근 7일 수정한 문서", "견적서 찾아줘", "본문에 계약이 들어간 PDF"];
 
-export default function SearchChat({ path, open, close, showHidden, kinds, openTab, search }: Props) {
+function Papers() {
+  return (
+    <svg className="home-papers" width="150" height="106" viewBox="0 0 150 106" aria-hidden="true">
+      <g className="sheet-left">
+        <rect width="51" height="65" x="26" y="23" rx="7" fill="#e59c50" />
+        <path d="M35 38h32M35 46h20M35 54h29" stroke="#fff" opacity=".8" strokeWidth="3" strokeLinecap="round" />
+      </g>
+      <g className="sheet-right">
+        <rect width="54" height="63" x="78" y="23" rx="7" fill="#55ac95" />
+        <circle cx="118" cy="36" r="5" fill="#fff" opacity=".9" />
+        <path d="M83 72l16-22 10 12 8-8 10 18Z" fill="white" opacity=".65" />
+      </g>
+      <g className="sheet-front">
+        <path d="M53 10h31l19 19v47q0 8-8 8H53q-8 0-8-8V18q0-8 8-8Z" fill="var(--raise)" stroke="var(--accent)" strokeWidth="2" />
+        <path d="M84 10v13q0 6 6 6h13" fill="var(--sel)" stroke="var(--accent)" strokeWidth="2" />
+        <g fill="none" stroke="var(--accent)" strokeLinecap="round" strokeWidth="4">
+          <circle cx="72" cy="48" r="11" />
+          <path d="m80 56 10 10" />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+function Files({ turn, browse, report }: { turn: Turn; browse: Props["browse"]; report: (s: string) => void }) {
+  const { result, plan, engine } = turn;
+  const [limit, setLimit] = useState(30);
+  const [location, setLocation] = useState("");
+  const open = async (item: Found) => {
+    try {
+      const dir = item.isDir ? item.path : await api.openItem(item.path);
+      if (dir) browse(dir);
+    } catch (e) {
+      report(errText(e));
+    }
+  };
+  return (
+    <section className="found-files" aria-label="검색 결과">
+      <div className="found-summary">
+        <strong>
+          {result.items.length.toLocaleString()}
+          {result.truncated ? "+" : ""}개
+        </strong>
+        <span>
+          {engines[engine]} · {plan.content ? "본문 포함" : "이름과 조건"}
+        </span>
+        <details>
+          <summary>검색 조건</summary>
+          <p>{plan.query}</p>
+        </details>
+      </div>
+      {result.partial && <p>색인 중이거나 접근할 수 없는 곳이 있어 일부 결과만 표시합니다.</p>}
+      {!result.items.length && <p>일치하는 파일이 없습니다. 기간을 늘리거나 단어를 줄여 보세요.</p>}
+      {result.items.slice(0, limit).map((item) => {
+        const parent = parentOf(item.path);
+        return (
+          <div className="found-entry" key={item.path}>
+            <div className="found-row">
+              <button className="found-open" onClick={() => void open(item)} title={item.path}>
+                <img src={iconUrl(item)} width="32" height="32" alt="" loading="lazy" />
+                <span>
+                  <b>{item.name}</b>
+                  {(item.snippet || item.memo) && <small>{item.snippet || item.memo}</small>}
+                </span>
+                <span className="file-size">{item.isDir ? "폴더" : formatSize(item, "auto")}</span>
+                <time>{formatDate(item.modified).slice(0, 10)}</time>
+              </button>
+              <button
+                className="file-where"
+                aria-expanded={location === item.path}
+                title="위치 확인"
+                aria-label={`${item.name} 위치 확인`}
+                onClick={() => setLocation(location === item.path ? "" : item.path)}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  aria-hidden="true"
+                >
+                  <path d="M2 5q0-1 1-1h5l2 2h7q1 0 1 1v8q0 1-1 1H3q-1 0-1-1Z" />
+                  <path d="M2 8h16" />
+                </svg>
+              </button>
+            </div>
+            {location === item.path && (
+              <div className="found-path">
+                <span>{item.path}</span>
+                {parent && <button onClick={() => browse(parent)}>폴더 열기 ↗</button>}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      {limit < result.items.length && (
+        <button className="found-more" onClick={() => setLimit((n) => n + 50)}>
+          더 보기 · {result.items.length - limit}개 남음
+        </button>
+      )}
+      {result.truncated && limit >= result.items.length && <p>결과가 많습니다. 종류나 날짜로 범위를 좁혀 보세요.</p>}
+    </section>
+  );
+}
+
+export default function SearchChat({ open, showHidden, kinds, browse, settings }: Props) {
   const [engine, setEngine] = useState<Engine>(() => {
     const id = localStorage.getItem("fd.chat.engine");
+    if (!isTauri()) return "local";
     return id && Object.hasOwn(engines, id) ? (id as Engine) : "codex";
   });
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -32,6 +132,8 @@ export default function SearchChat({ path, open, close, showHidden, kinds, openT
   const input = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const generation = useRef(0);
+  const last = turns.at(-1);
+  const local = engine === "local";
   useEffect(
     () => () => {
       generation.current++;
@@ -39,198 +141,124 @@ export default function SearchChat({ path, open, close, showHidden, kinds, openT
     [],
   );
   useEffect(() => {
-    if (open && log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [turns, pending, error, open]);
+    if (open) input.current?.focus();
+  }, [open]);
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = 0;
+  }, [last]);
 
-  const local = engine === "local";
-  const last = turns.at(-1);
-  const examples = local
-    ? ["확장자:pdf", "수정:7일", "크기:>100MB"]
-    : ["이번 주에 수정한 문서", "100MB 넘는 동영상", "본문에 견적이 들어간 PDF"];
-  const fill = (s: string) => {
-    setDraft(s);
+  function reset() {
+    generation.current++;
+    setTurns([]);
+    setPending("");
+    setError("");
+    setDraft("");
     input.current?.focus();
-  };
-  async function submit() {
-    const question = draft.trim();
+  }
+  async function submit(text = draft) {
+    const question = text.trim();
     if (!question || pending) return;
     const id = ++generation.current;
     setError("");
-    setPending(local ? "파일 찾는 중" : `${engines[engine]}가 조건을 정리하는 중`);
+    setDraft(question);
+    setPending(local ? "이 PC에서 찾는 중" : `${engines[engine]}가 조건을 정리하는 중`);
     try {
-      if (!local && !isTauri())
-        throw new Error("AI 찾기는 데스크톱 앱에서 사용할 수 있습니다. 웹 미리보기에서는 직접 검색을 선택하세요.");
       const today = new Date(Date.now() + tzOffset() * 60000).toISOString().slice(0, 10);
+      const previous = last?.engine === engine ? last.plan : undefined;
       const plan: Plan = local
-        ? { query: question, content: false }
-        : await invoke("plan_search", {
-            engine,
-            question,
-            today,
-            previous: last?.engine === engine ? last.plan : null,
-          });
+        ? localPlan(question, previous)
+        : await invoke("plan_search", { engine, question, today, previous: previous ?? null });
       if (id !== generation.current) return;
-      if (!plan?.query) throw new Error("AI 찾기는 데스크톱 앱에서 사용할 수 있습니다.");
-      setPending("파일 찾는 중");
+      setPending("이 PC에서 찾는 중");
       const result = await api.queryFiles({
-        scope: { all: false, roots: [{ path, recursive: true }] },
+        scope: { all: true, roots: [] },
         text: plan.query,
         content: plan.content,
         kinds: kindTable(kinds),
         showHidden,
         tzOffsetMin: tzOffset(),
-        limit: 100,
+        limit: 2000,
         background: true,
       });
       if (id !== generation.current) return;
       if (result.cancelled) throw new Error("검색이 중단됐습니다.");
       if (result.spec.errors.length) throw new Error(result.spec.errors.join(" · "));
-      setTurns((old) => [...old.slice(-9), { question, plan, result, engine }]);
+      result.items.sort((a, b) => b.modified - a.modified || a.name.localeCompare(b.name));
+      setTurns((old) => [...old.slice(-9), { id, question, plan, result, engine }]);
       setDraft("");
+      if (input.current?.closest("main:not([hidden])")) input.current.focus();
     } catch (e) {
       if (id === generation.current) setError(errText(e));
     } finally {
       if (id === generation.current) setPending("");
     }
   }
-  if (!open) return null;
+
   return (
-    <aside
-      className="search-chat"
-      aria-label="AI 파일 찾기"
-      onKeyDown={(e) => {
-        e.stopPropagation();
-        if (e.key === "Escape" && !e.nativeEvent.isComposing) close();
-      }}
-    >
-      <header>
-        <strong>AI 찾기</strong>
-        <button
-          disabled={!!pending}
-          onClick={() => {
-            setTurns([]);
-            setError("");
-            fill("");
-          }}
-        >
-          새 대화
+    <main className={`file-chat${last ? " has-results" : ""}`} hidden={!open} aria-label="파일 찾기">
+      <div className="home-actions">
+        {(last || error || pending) && <button onClick={reset}>＋ 새 대화</button>}
+        <button onClick={settings} title="설정 (Ctrl+,)">
+          설정
         </button>
-        <button aria-label="AI 찾기 닫기" onClick={close}>
-          ×
-        </button>
-      </header>
-      <div className="chat-log" ref={log} role="log">
-        {!last && (
-          <div className="chat-start">
-            <svg width="80" height="62" viewBox="0 0 80 62" aria-hidden="true">
-              <path fill="currentColor" opacity=".33" d="M7 15q0-6 6-6h18l8 8h26q6 0 6 6v24H7Z" />
-              <path
-                fill="var(--raise)"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                d="M7 25h62q5 0 4 5l-4 18q-1 5-6 5H16q-5 0-6-5L6 30q-1-5 1-5Z"
-              />
-              <g stroke="currentColor" strokeWidth="3" fill="none" strokeLinecap="round">
-                <circle cx="38" cy="37" r="7" />
-                <path d="m43 42 5 5" />
-              </g>
-            </svg>
-            <h2>어떤 파일을 찾으세요?</h2>
-            <p>
-              {local
-                ? "이름이나 검색 조건을 입력하세요."
-                : "이름이 기억나지 않아도 괜찮아요.\n날짜나 문서에 나온 말로 찾아보세요."}
-            </p>
-            {examples.map((s) => (
-              <button key={s} onClick={() => fill(s)} disabled={!!pending}>
-                {s}
-                <span>↗</span>
-              </button>
-            ))}
-          </div>
-        )}
-        {turns.map(({ question, plan, result, engine: used }, i) => (
-          <article key={`${i}:${question}`}>
-            <div className="chat-question">{question}</div>
-            <small>
-              {engines[used]} · {plan.content ? "본문 포함" : "이름·조건"}
-            </small>
-            <div className="chat-query">{plan.query}</div>
-            {result.items.slice(0, 5).map((item) => (
-              <button
-                className="chat-file"
-                key={item.path}
-                title={item.path}
-                onClick={() =>
-                  item.isDir
-                    ? openTab(item.path)
-                    : api
-                        .openItem(item.path)
-                        .then((path) => {
-                          if (path) openTab(path);
-                        })
-                        .catch((e) => setError(errText(e)))
-                }
-              >
-                <b>{item.isDir ? "폴더" : item.ext.slice(0, 5).toUpperCase() || "파일"}</b>
-                <span>
-                  {item.name}
-                  <small>
-                    {!item.isDir && `${formatSize(item, "auto")} · `}
-                    {parentOf(item.path)}
-                  </small>
-                  {item.snippet && <small>{item.snippet}</small>}
-                </span>
-              </button>
-            ))}
-            {result.items.length ? (
-              <button
-                className="chat-more"
-                onClick={() => {
-                  search(plan.query, plan.content ? "content" : "below");
-                  if (innerWidth < 1120) close();
-                }}
-              >
-                목록에서 보기 · {result.items.length}
-                {result.truncated ? "+" : ""}개 →
-              </button>
-            ) : (
-              <p>일치하는 파일이 없습니다. 조건을 줄여 보세요.</p>
+      </div>
+      {last ? (
+        <div className="home-scroll" ref={log}>
+          <div className="home-width">
+            {turns.length > 1 && (
+              <details className="past-questions" key={last.id}>
+                <summary>이전 질문 {turns.length - 1}개</summary>
+                {turns.slice(0, -1).map((turn, i) => (
+                  <button
+                    key={i}
+                    disabled={!!pending}
+                    onClick={() => {
+                      setTurns(turns.slice(0, i + 1));
+                      setEngine(turn.engine);
+                      setError("");
+                      setDraft("");
+                      input.current?.focus();
+                    }}
+                  >
+                    {turn.question}
+                    <span>{turn.result.items.length}개</span>
+                  </button>
+                ))}
+              </details>
             )}
-            {result.partial && <small>일부 범위만 검색했습니다.</small>}
-          </article>
-        ))}
+            <h1>{last.question}</h1>
+            <Files key={last.id} turn={last} browse={browse} report={setError} />
+          </div>
+        </div>
+      ) : (
+        <div className="home-intro">
+          <Papers />
+          <h1>어떤 파일을 찾으세요?</h1>
+          <p>이름이 떠오르지 않으면 내용이나 날짜로 찾아보세요.</p>
+        </div>
+      )}
+      <div className="home-compose home-width">
+        {error && <div role="alert">{error}</div>}
         {pending && (
-          <div className="chat-busy" role="status">
+          <div className="home-status" role="status">
             {pending}…
           </div>
         )}
-        {error && <p role="alert">{error}</p>}
-      </div>
-      <footer>
-        <div className="chat-scope" title={path}>
-          {baseName(path) || path} · 하위 폴더 포함
-        </div>
         <form
           onSubmit={(e) => {
             e.preventDefault();
             void submit();
           }}
+          aria-busy={!!pending}
         >
           <textarea
+            ref={input}
             rows={2}
             maxLength={1000}
-            ref={input}
             value={draft}
             readOnly={!!pending}
             aria-label="검색 질문"
-            placeholder={
-              local
-                ? "파일 이름 또는 조건"
-                : last?.engine === engine
-                  ? "조건을 더하거나 새로 찾기"
-                  : "찾고 싶은 파일을 설명하세요"
-            }
+            placeholder={last?.engine === engine ? "그중 PDF만 보여줘" : "예: 지난 7일 동안 수정한 문서 찾아줘"}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -239,33 +267,72 @@ export default function SearchChat({ path, open, close, showHidden, kinds, openT
               }
             }}
           />
-          <div>
+          <div className="compose-bar">
+            <span title="이 PC의 고정 드라이브에서 검색합니다">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                aria-hidden="true"
+              >
+                <rect x="2" y="3" width="16" height="11" rx="2" />
+                <path d="M10 14v3M6 17h8" />
+              </svg>
+              이 PC
+            </span>
             <select
+              aria-label="검색 엔진"
               value={engine}
               disabled={!!pending}
-              aria-label="검색 엔진"
               onChange={(e) => {
                 const id = e.target.value as Engine;
                 localStorage.setItem("fd.chat.engine", id);
                 setEngine(id);
                 setError("");
+                input.current?.focus();
               }}
             >
               {Object.entries(engines).map(([id, label]) => (
-                <option key={id} value={id}>
+                <option key={id} value={id} disabled={!isTauri() && id !== "local"}>
                   {label}
                 </option>
               ))}
             </select>
             <button type="submit" disabled={!!pending || !draft.trim()} aria-label="찾기">
-              ↑
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M10 16V4m-6 6 6-6 6 6" />
+              </svg>
             </button>
           </div>
         </form>
-        <small>
-          {local ? "AI 없이 이 PC에서만 검색합니다." : "질문과 이전 검색 조건은 CLI의 AI 서비스로 전송될 수 있습니다."}
+        {!last && (
+          <div className="home-examples">
+            {suggestions.map((s) => (
+              <button key={s} disabled={!!pending} onClick={() => void submit(s)}>
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
+        <small className="home-privacy">
+          {local
+            ? "기기 내 검색은 이름과 간단한 조건을 인식합니다."
+            : "질문과 이전 검색 조건은 CLI의 AI 서비스로 전송될 수 있습니다."}
         </small>
-      </footer>
-    </aside>
+      </div>
+    </main>
   );
 }

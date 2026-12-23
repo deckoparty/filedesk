@@ -17,7 +17,7 @@
 //   [7] 그리기 — 칸 자리 셈 · 탭 줄 · 칸 사이 줄 · 놓을 자리 덮개
 //   2026.11.24 : 창을 여럿 둔다 — 탭을 창 밖으로 끌어 놓으면 그 폴더로 새 창이 뜬다 (사용자 요청). 열어 둔 탭은 주 창(`main`)만 저장하고,
 //                떼어 낸 창(`w-<번호>`)은 즐겨찾기 · 보기 같은 공용 설정만 저장한다. 공용 설정은 저장할 때마다 다른 창에 알려(fd-prefs) 같이 맞춘다.
-import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Activity, type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -436,7 +436,7 @@ export default function App() {
   /** 고치는 중인 스마트 폴더 (새로 만드는 중이면 isNew). */
   const [smartEdit, setSmartEdit] = useState<{ folder: SmartFolder; isNew: boolean } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [chatOpen, setChatOpen] = useState(() => window.innerWidth >= 1120);
+  const [chatOpen, setChatOpen] = useState(IS_MAIN && !OPEN_PATH);
   const [paletteOpen, setPaletteOpen] = useState(false);
   /** 팔레트를 「앱 고정」으로 열었다 — 왼쪽 열 「앱」의 ＋. 앱만 보이고 Enter 가 고정이다. */
   const [paletteApps, setPaletteApps] = useState(false);
@@ -532,7 +532,7 @@ export default function App() {
     const ro = new ResizeObserver(([e]) => setPaneW(Math.round(e.contentRect.width)));
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [chatOpen]);
 
   /** 탭 줄을 제 칸 안 맨 위에 두는 칸 — 위 가장자리에 닿지 않은 칸, 그리고 제목 줄에서 창 단추에 밀려 너무 좁아지는 맨 오른쪽 위 칸. */
   const inPane = useMemo(() => {
@@ -888,6 +888,7 @@ export default function App() {
   }, []);
   useEffect(() => {
     if (!loaded || !incoming.length) return;
+    setChatOpen(false);
     incoming.forEach((p) => openTab(p));
     setIncoming([]);
   }, [loaded, incoming, openTab]);
@@ -1250,7 +1251,7 @@ export default function App() {
   // 탭 · 전역 단축키 (Ctrl+T · Ctrl+W · Ctrl+Tab · Ctrl+1~9 · Ctrl+H 숨김 보기 · Ctrl+\ 나눠 보기) · 마우스 뒤로/앞으로 단추.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!e.ctrlKey || e.altKey) return;
+      if (chatOpen || !e.ctrlKey || e.altKey) return;
       const k = e.key.toLowerCase();
       if (k === "t") {
         e.preventDefault();
@@ -1294,11 +1295,13 @@ export default function App() {
       } else if (k === "k" || (k === "p" && e.shiftKey)) {
         e.preventDefault();
         e.stopPropagation();
+        setChatOpen(false);
         setPaletteApps(false);
         setPaletteOpen((v) => !v);
       }
     };
     const onMouse = (e: MouseEvent) => {
+      if (chatOpen) return;
       if (e.button === 3) navigate(active.id, "", "back");
       if (e.button === 4) navigate(active.id, "", "fwd");
     };
@@ -1310,7 +1313,7 @@ export default function App() {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("mouseup", onMouse);
     };
-  }, [fgLeaf, active, openTab, closeTab, navigate, showTab, toggleSplit]);
+  }, [chatOpen, fgLeaf, active, openTab, closeTab, navigate, showTab, toggleSplit]);
 
   // ───────── [6] 명령 팔레트 ─────────
 
@@ -1494,7 +1497,7 @@ export default function App() {
   const dropLabel = dropEdge ? EDGE_LABEL[dropEdge] : "이 칸으로 옮기기";
 
   return (
-    <div className={"app" + (drag?.on ? " tab-dragging" : "")} style={{ "--side-w": `${sideW}px` } as CSSProperties}>
+    <div className={"app" + (chatOpen ? " search-home" : "") + (drag?.on ? " tab-dragging" : "")} style={{ "--side-w": `${sideW}px` } as CSSProperties}>
       <TitleBar
         chatOpen={chatOpen}
         onChat={() => setChatOpen((v) => !v)}
@@ -1503,10 +1506,12 @@ export default function App() {
           setPaletteOpen(true);
         }}
       >
-        {titleStrips}
+        {chatOpen ? <span className="home-brand" data-tauri-drag-region>filedesk</span> : titleStrips}
       </TitleBar>
-      <SearchChat key={`${active.id}:${active.path}`} path={active.path} open={chatOpen} close={() => setChatOpen(false)}
-        showHidden={showHidden} kinds={view.kinds} openTab={openTab} search={searchInPane} />
+      <SearchChat open={chatOpen} showHidden={showHidden} kinds={view.kinds}
+        settings={() => setSettingsOpen(true)}
+        browse={(path) => { setChatOpen(false); openTab(path); }} />
+      <Activity mode={chatOpen ? "hidden" : "visible"}>
       <div className="body">
         <Sidebar
           places={places}
@@ -1644,6 +1649,7 @@ export default function App() {
           onEditSmart={(f) => setSmartEdit({ folder: f, isNew: false })}
         />
       </div>
+      </Activity>
       {paletteOpen && <Palette items={paletteApps ? appItems(true) : [...paletteItems(), ...appItems(false)]} pinApps={paletteApps} onSearch={searchInPane} onClose={() => setPaletteOpen(false)} />}
       {smartEdit && (
         <SmartEditor

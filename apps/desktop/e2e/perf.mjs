@@ -40,6 +40,7 @@ try {
     }
   }
   const page = browser.contexts()[0].pages()[0];
+  await page.getByRole("button", { name: "파일 탐색기", exact: true }).click();
   await page.waitForFunction(() => document.querySelectorAll(".row").length > 10 && document.body.innerText.includes("보고서"), null, { timeout: 60000 });
   const first = Date.now() - launched; // 앱 켜기부터 — 창 · WebView 준비가 함께 든다
   await sleep(1500); // 문서 묶기 · 메모가 뒤따라 들어온다

@@ -56,6 +56,7 @@ async function run(theme) {
   try {
     browser = await until(() => chromium.connectOverCDP(`http://127.0.0.1:${PORT}`), 20000, 300);
     const page = await until(() => browser.contexts()[0]?.pages()[0], 10000);
+    await page.getByRole("button", { name: "파일 탐색기", exact: true }).click();
     const pane = page.locator("section.pane:not([hidden])").first();
     await until(() => pane.locator(".row").count().then((c) => c >= 8), 10000);
     await sleep(800);

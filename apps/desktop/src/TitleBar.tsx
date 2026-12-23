@@ -26,19 +26,21 @@ export default function TitleBar({ children, onPalette, chatOpen, onChat }: { ch
       <div className="drag" data-tauri-drag-region />
       {/* 2026.11.18 : 명령 팔레트가 Ctrl+K 로만 열려 있는 줄도 몰랐다 (사용자 지적). 늘 보이는 단추를 두고 단축키를 함께 적는다.
           목록 위 「찾기」 칸(지금 폴더 안 이름)과 헷갈리지 않게 찾는 대상을 적는다 */}
-      <button className="tb-palette chat-toggle" onClick={onChat} aria-expanded={chatOpen} aria-keyshortcuts="Control+J" title="AI 찾기 (Ctrl+J)">
-        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      <button className="tb-palette chat-toggle" onClick={onChat} aria-keyshortcuts="Control+J" title={chatOpen ? "파일 탐색기 (Ctrl+J)" : "AI 찾기 (Ctrl+J)"}>
+        {chatOpen ? <svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="1.5" fill="none" aria-hidden="true">
+          <path d="M2 5q0-1 1-1h5l2 2h7q1 0 1 1v8q0 1-1 1H3q-1 0-1-1Z"/><path d="M2 8h16"/>
+        </svg> : <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
           <path d="M4 3.5h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9L4 18v-2.5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"/><path d="M6 8h8M6 11h5"/>
-        </svg>AI 찾기
+        </svg>}{chatOpen ? "파일 탐색기" : "AI 찾기"}
       </button>
-      <button className="tb-palette" onClick={onPalette} aria-keyshortcuts="Control+K">
+      {!chatOpen && <button className="tb-palette" onClick={onPalette} aria-keyshortcuts="Control+K">
         <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
           <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.6" />
           <path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
         <span className="tb-palette-label">앱 · 위치 · 명령</span>
         <kbd>Ctrl+K</kbd>
-      </button>
+      </button>}
       <UpdateChip />
       <div className="winctl">
         <button aria-label="최소화" title="최소화" onClick={() => win.minimize()}>
