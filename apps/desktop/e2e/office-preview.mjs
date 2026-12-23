@@ -96,6 +96,7 @@ try {
   browser = await until(() => chromium.connectOverCDP(`http://127.0.0.1:${PORT}`), 20000, 300);
   if (!browser) throw new Error("앱에 붙지 못했다");
   const page = await until(() => browser.contexts()[0]?.pages()[0], 10000);
+  await page.getByRole("button", { name: "파일 탐색기", exact: true }).click();
   await page.setViewportSize({ width: 1400, height: 900 }).catch(() => {});
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));

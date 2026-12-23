@@ -79,6 +79,7 @@ try {
   browser = await until(() => chromium.connectOverCDP(`http://127.0.0.1:${PORT}`), 20000, 300);
   if (!browser) throw new Error("앱에 붙지 못했다 (WebView2 디버깅 포트)");
   const page = await until(() => browser.contexts()[0]?.pages()[0], 10000);
+  await page.getByRole("button", { name: "파일 탐색기", exact: true }).click();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && errors.push(m.text()));
@@ -513,8 +514,19 @@ try {
   await page.locator(".settings-btn").click();
   check("설정 창", await until(() => page.locator(".settings").count().then((c) => c === 1)));
   check("설정은 보기부터", (await page.locator(".set-nav button[aria-current]").textContent()) === "보기");
-  check("앱 판은 설정 안에만", /v\d+\.\d+\.\d+/.test((await page.locator(".set-ver").textContent()) ?? "") && (await page.locator(".side-foot").textContent())?.trim() === "설정");
+  check("앱 판은 설정 안에만", /v\d+\.\d+\.\d+/.test((await page.locator(".set-ver").textContent()) ?? "") && !/v\d+\.\d+\.\d+/.test((await page.locator(".side-foot").textContent()) ?? "") && await page.locator(".settings-btn").isVisible());
   check("고르기는 라디오", (await page.locator('.settings .pick input[type="radio"]').count()) >= 6);
+  const settingsSearch = page.getByRole("searchbox", { name: "설정 검색" });
+  await settingsSearch.fill("폴더 용량");
+  check("설정에서 항목 이름으로 찾기", (await page.locator(".settings-link").allTextContents()).join() === "목록");
+  await settingsSearch.press("Enter");
+  check("찾은 설정으로 이동", await until(() => page.locator('#set-list .set-check', { hasText: "폴더 용량 표시" }).evaluate((el) => {
+    const rect = el.getBoundingClientRect(), box = el.closest(".set-body").getBoundingClientRect();
+    return rect.top > box.top && rect.bottom <= box.bottom;
+  })));
+  await settingsSearch.fill("없는_설정_123");
+  await settingsSearch.press("Escape");
+  check("첫 Esc는 검색어만 지운다", (await settingsSearch.inputValue()) === "" && await settingsSearch.isVisible());
   // 2026.11.13 : 설정에서 확인부터 설치까지 — 판 표시를 누르면 「업데이트」 구획의 업데이트 카드
   await page.locator(".set-ver").click();
   check("판 표시를 누르면 업데이트 카드", await until(() => page.locator("#set-update .uc .uc-ver-n").textContent().then((t) => /v\d+\.\d+\.\d+/.test(t ?? ""))));

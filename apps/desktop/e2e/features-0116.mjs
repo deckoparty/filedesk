@@ -74,6 +74,7 @@ try {
   browser = await until(() => chromium.connectOverCDP(`http://127.0.0.1:${PORT}`), 20000, 300);
   if (!browser) throw new Error("앱에 붙지 못했다");
   page = await until(() => browser.contexts()[0]?.pages()[0], 10000);
+  await page.getByRole("button", { name: "파일 탐색기", exact: true }).click();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   const pane = page.locator("section.pane:not([hidden])");
@@ -152,8 +153,8 @@ try {
   const input = page.locator(".side .link-rename input.rename");
   await input.fill("시험 NAS");
   await input.press("Enter");
-  const tip = await page.locator(".side .link-share").first().getAttribute("title");
-  check("연결 서버 이름 바꾸기 (오른쪽 메뉴)", tip?.includes("서버: 시험 NAS"), tip);
+  const shareTip = await page.locator(".side .link-share").first().getAttribute("title");
+  check("연결 서버 이름 바꾸기 (오른쪽 메뉴)", shareTip?.includes("서버: 시험 NAS"), shareTip);
   await page.locator(".side .link-share").first().focus();
   await page.keyboard.press("F2");
   const shareInput = page.locator(".side .link-rename input.rename");

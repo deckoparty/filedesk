@@ -1,13 +1,14 @@
 /* filedesk — 표면은 절제, 구조로 말한다.
-   무채색 바탕 · 먹색 글자 · 강조 한 가지(쪽빛 파랑). 상자 · 구분선 대신 정렬과 여백으로 묶는다.
+   무채색 바탕 · 먹색 글자 · 강조 한 가지. 상자 · 구분선 대신 정렬과 여백으로 묶는다.
    글꼴은 이 PC 에 깔린 Pretendard — 맑은 고딕(Windows 얼굴)을 쓰지 않는다. */
 
 :root {
   /* 2026.11.11 : 화면 색 고르기 — 기본은 시스템(Windows 밝게 · 어둡게)을 따르고, data-theme 로 하나를 고정한다.
      값마다 light-dark(밝게, 어둡게) 한 줄로 둔다 — 밝은 표 · 어두운 표를 따로 두면 한쪽만 고치는 일이 생긴다. */
   color-scheme: light dark;
+  --title-h: 50px;
 }
-/* 기본 색 구성(쪽빛). [data-palette="blue"] 를 함께 단 것은 설정의 색 구성 견본이 이 값으로 그려지게 하려는 것이다.
+/* 공통 변수와 쪽빛. [data-palette="blue"] 를 함께 단 것은 설정의 색 구성 견본이 이 값으로 그려지게 하려는 것이다.
    color-scheme 을 위 :root 에 따로 둔 까닭: 견본에까지 「light dark」가 다시 걸리면 어둡게로 고정해도 견본은 시스템 색을 따른다. */
 :root,
 [data-palette="blue"] {
@@ -94,6 +95,25 @@
   --accent-ink: light-dark(#ffffff, #33101f);
   --focus:      light-dark(rgba(184, 50, 106, 0.55), rgba(240, 143, 180, 0.6));
 }
+/* 기본 흑연. 네이티브 창의 첫 배경도 paper_color와 맞춘다. */
+:root:not([data-palette]),
+[data-palette="graphite"] {
+  --paper:      light-dark(#f8f8f6, #1c1c1d);
+  --side:       light-dark(#f0f0ed, #171718);
+  --raise:      light-dark(#ffffff, #29292a);
+  --ink:        light-dark(#222220, #f2f1ee);
+  --ink-2:      light-dark(#4f4f4b, #cdcdca);
+  --muted:      light-dark(#646462, #a6a6a3);
+  --faint:      light-dark(#ababa7, #70706e);
+  --hover:      light-dark(rgb(24 24 20 / 6%), rgb(255 255 252 / 7%));
+  --line:       light-dark(rgb(24 24 20 / 12%), rgb(255 255 252 / 11%));
+  --sel:        light-dark(rgb(44 43 38 / 13%), rgb(244 242 233 / 15%));
+  --accent:     light-dark(#30302e, #eeede9);
+  --accent-ink: light-dark(#ffffff, #1c1c1d);
+  --focus:      light-dark(rgb(48 48 46 / 60%), rgb(238 237 233 / 60%));
+  --icon-paper: light-dark(#ffffff, #3c3c3d);
+}
+
 /* 먹 — 빛깔 없는 회색 바탕에 강조도 먹색. 색 표시 · 폴더 색만 남아 눈에 띈다 */
 [data-palette="ink"] {
   --paper:      light-dark(#f7f7f7, #1f1f1f);
@@ -273,6 +293,7 @@ button:disabled {
 /* 뼈대: 왼쪽 열이 위아래를 다 차지하고, 탭은 화면 위에만 — 탭이 왼쪽까지 덮어 과업 줄을 밀어내지 않게 */
 .app {
   display: grid;
+  background: var(--side);
   /* 왼쪽 열 너비는 끌어서 바꾼다 (App sideW → --side-w · 2026.11.18) */
   grid-template-columns: var(--side-w, 228px) 1fr;
   /* minmax(0, …) — 칸 안이 넘쳐도 줄 높이가 창보다 커지지 않게 (기본 최소 높이는 내용 높이다) */
@@ -284,13 +305,78 @@ button:disabled {
   display: contents;
 }
 
+/* 두 화면의 고정 전환기. 선택 표시만 움직인다. */
+.mode-slot {
+  grid-area: 1 / 1;
+  height: var(--title-h);
+  display: grid;
+  place-items: center;
+  padding: 0 10px;
+}
+.search-home .mode-slot { background: var(--paper); }
+.mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  position: relative;
+  width: min(100%, 202px);
+  padding: 3px;
+  border-radius: 13px;
+  background: light-dark(rgb(20 20 20 / 6%), rgb(255 255 255 / 5%));
+}
+.mode-switch::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc(50% - 3px);
+  background: light-dark(var(--raise), color-mix(in srgb, var(--raise) 88%, var(--ink)));
+  box-shadow: 0 1px 4px light-dark(#19191418, #0003), inset 0 0 0 1px var(--line);
+  border-radius: 10px;
+  transition: transform .28s cubic-bezier(.22,.82,.23,1);
+}
+.mode-switch[data-mode="files"]::before { transform: translateX(100%); }
+.mode-switch button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  border-radius: 10px;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--muted);
+  transition: color .18s;
+}
+.mode-switch button:hover { color: var(--ink); }
+.mode-switch button[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+.mode-switch button[aria-pressed="true"] svg { color: var(--accent); }
+.mode-switch button:focus-visible { outline: 2px solid var(--focus); }
+.mode-switch svg { transition: transform .2s; }
+.mode-switch button:active svg { transform: scale(.88); }
+.window-actions { display: flex; flex: none; align-items: center; }
+.merge-panes {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.merge-panes:hover { background: var(--hover); }
+.merge-panes span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.merge-panes svg { flex: none; }
+.window-actions .winctl { align-self: stretch; }
+
 /* ── 제목 줄: 창 틀을 직접 그린다 (decorations: false). 탭 줄이 곧 제목 줄 — 빈 자리를 잡아 창을 끈다 ── */
 .titlebar {
   grid-column: 2;
   grid-row: 1;
   display: flex;
   align-items: stretch;
-  height: 38px;
+  height: var(--title-h);
   min-width: 0;
 }
 .titlebar .drag {
@@ -322,17 +408,18 @@ button:disabled {
   flex: none;
   margin-right: 10px;
   padding: 0 6px 0 10px;
-  height: 26px;
+  height: 30px;
   display: flex;
   align-items: center;
   gap: 8px;
-  border-radius: 6px;
-  background: var(--hover);
+  border-radius: 10px;
+  background: transparent;
   color: var(--muted);
   font-size: 12px;
   white-space: nowrap;
 }
 .tb-palette:hover {
+  background: var(--hover);
   color: var(--ink);
 }
 .tb-palette kbd {
@@ -342,7 +429,7 @@ button:disabled {
   font: inherit;
   font-size: 11px;
 }
-@media (max-width: 900px) {
+@media (max-width: 1050px) {
   .tb-palette-label {
     display: none;
   }
@@ -542,10 +629,11 @@ button:disabled {
   flex: 0 1 auto;
   min-width: 0;
   align-items: stretch;
-  gap: 2px;
-  padding: 0 0 0 16px;
+  gap: 4px;
+  padding: 0 6px;
   overflow-x: auto;
   scrollbar-width: none;
+  scroll-padding-inline: 6px 36px;
 }
 /* 2026.11.18 : 글자 길이를 따르던 너비를 한 너비로 고정했다 (사용자 요청). 탭마다 너비가 달라 닫기 단추 · 다음 탭 자리가
    이름에 따라 흔들렸다. 긴 이름은 말줄임 · 전체는 마우스를 올리면 나온다. 넘치면 탭 줄이 옆으로 밀린다 (.tabs overflow). */
@@ -554,29 +642,24 @@ button:disabled {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 4px;
-  width: 168px;
-  padding: 0 4px 0 10px;
+  gap: 5px;
+  width: clamp(140px, 15vw, 168px);
+  align-self: center;
+  height: 32px;
+  border-radius: 10px;
+  padding: 0 6px 0 10px;
   color: var(--muted);
   cursor: pointer;
 }
-.tab:hover {
-  color: var(--ink-2);
-}
+.tab:hover { color: var(--ink-2); background: var(--hover); }
 .tab.active {
+  background: var(--raise);
+  box-shadow: inset 0 0 0 1px var(--line), 0 1px 3px #00000008;
   color: var(--ink);
   font-weight: 600;
 }
-.tab.active::after {
-  content: "";
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--accent);
-}
+.tab svg { flex: none; }
+.tab.active svg { color: var(--accent); }
 .tab-name {
   flex: 1;
   min-width: 0;
@@ -600,6 +683,7 @@ button:disabled {
   color: var(--ink);
 }
 .tab-add {
+  flex: none;
   align-self: center;
   width: 24px;
   height: 24px;
@@ -639,7 +723,7 @@ button:disabled {
 }
 .side {
   grid-column: 1;
-  grid-row: 1 / 3;
+  grid-row: 2;
   background: var(--side);
   overflow-y: auto;
   padding: 0 10px 12px;
@@ -647,9 +731,7 @@ button:disabled {
   flex-direction: column;
   gap: 18px;
 }
-/* 맨 위 띠 — 창을 끄는 자리. 목록을 내려도 위에 남는다. 아래 gap 은 지운다 (첫 구획이 띠 바로 밑에서 시작)
-   2026.11.25 : 38px → 12px (사용자 지적 「상단 여백이 애매」). 제목 줄 높이만큼 비워 두니 아무것도 없는 띠가 첫 구획 위에 떠 있었다.
-   이제 첫 구획 머리(「이 PC」)가 탭 제목과 같은 높이에 선다. 창은 제목 줄 빈 자리 · 이 띠에서 끈다 */
+/* 옆 목록을 내려도 남는 작은 끌기 영역. */
 .side-drag {
   position: sticky;
   top: 0;
@@ -660,8 +742,8 @@ button:disabled {
   background: var(--side);
 }
 .side h2 {
-  margin: 0 8px 4px;
-  font-size: 11.5px;
+  margin: 0 8px 7px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--muted);
@@ -670,6 +752,18 @@ button:disabled {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+.side, .panes { transition: opacity .16s ease-out; }
+@starting-style {
+  .side, .panes { opacity: 0; }
+}
+.side :is(.known-tile, .nav-item, .side-empty) {
+  border-radius: 10px;
+  transition: background .14s, color .14s;
+}
+.side :is(.known-tile, .nav-item).current {
+  background: color-mix(in srgb, var(--raise) 75%, var(--sel));
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .nav-item {
   position: relative;
@@ -710,23 +804,36 @@ button:disabled {
 }
 /* 아래 — 설정. 화면 색 · 앱 판은 설정 안에 있다 (2026.11.11 : 판 번호를 여기서 뺐다) */
 .side-foot {
-  margin-top: auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 2px;
+  gap: 6px;
+  margin-top: auto;
+  position: sticky;
+  bottom: -12px;
+  z-index: 2;
+  padding: 8px 0;
+  margin-bottom: -12px;
+  background: var(--side);
+  border-top: 1px solid var(--line);
 }
 
 /* 이 PC — 한 줄에 드라이브 하나: 문자 · 볼륨 이름(남는 너비, 길면 줄임) · 남은 용량. 줄 밑바닥에 쓴 만큼 찬 띠.
    띠는 용량을 말하는 유일한 그림이라 늘 흐리게, 남은 것이 10% 아래일 때만 경고색 — 그때만 눈에 띄면 된다 */
 .drive-list .nav-item.drive {
-  height: 32px;
-  gap: 6px;
-  padding-bottom: 3px;
+  height: 39px;
+  gap: 8px;
+  padding-bottom: 5px;
 }
 .drive-letter {
+  display: grid;
+  place-items: center;
   flex: none;
-  width: 22px;
+  margin-top: 5px;
+  width: 26px;
+  height: 24px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--hover);
   font: 600 11.5px/1 ui-monospace, "Cascadia Mono", Consolas, monospace;
   color: var(--muted);
 }
@@ -748,11 +855,11 @@ button:disabled {
 }
 .drive-bar {
   position: absolute;
-  left: 36px;
+  left: 42px;
   right: 8px;
-  bottom: 4px;
-  height: 2px;
-  border-radius: 1px;
+  bottom: 6px;
+  height: 3px;
+  border-radius: 2px;
   background: var(--line);
   overflow: hidden;
 }
@@ -769,6 +876,8 @@ button:disabled {
 
 /* ── 화면 ── */
 .panes {
+  background: var(--paper);
+  border-top-left-radius: 18px;
   /* 한 칸일 때도 위치 기준이다 — 아니면 탭을 끌어 처음 나눌 때 놓을 자리 덮개(.split-drop)가 창 전체를 기준으로 서서
      왼쪽 열 · 제목 줄 위에 그려진다 (2026.12.01 사용자 지적) */
   position: relative;
@@ -796,9 +905,10 @@ button:disabled {
   gap: 10px;
   padding: 10px 16px 8px 12px;
 }
-.nav-btns {
-  display: flex;
-}
+.nav-btns { display: flex; gap: 1px; }
+.nav-btns button { display: grid; place-items: center; }
+.nav-btns svg { transition: transform .15s; }
+.nav-btns button:active:not(:disabled) svg { transform: scale(.86); }
 .nav-btns button {
   width: 28px;
   height: 28px;
@@ -852,9 +962,9 @@ button:disabled {
 }
 .crumb.here {
   color: var(--ink);
-  font-size: 19px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
   line-height: 30px;
 }
 .crumb-sep {
@@ -924,10 +1034,10 @@ button:disabled {
 }
 .filter {
   width: 180px;
-  height: 28px;
-  padding: 0 10px;
+  height: 30px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 11px;
   background: var(--hover);
   color: var(--ink);
   font: inherit;
@@ -1087,7 +1197,7 @@ body.col-resizing * {
   bottom: 0;
   left: -0.5px;
   width: 1px;
-  background: var(--line);
+  background: color-mix(in srgb, var(--line) 52%, transparent);
 }
 .pane:has(.col-grips .col-1 > .resizer:hover) .guide.col-1::before,
 .pane:has(.col-grips .col-2 > .resizer:hover) .guide.col-2::before,
@@ -1646,13 +1756,22 @@ body.col-resizing * {
   display: flex;
   align-items: center;
   gap: 16px;
-  height: 30px;
+  height: 35px;
   padding: 0 20px;
   color: var(--muted);
   font-size: 12px;
   overflow: hidden;
 }
 /* 좁은 칸에서 글이 세로로 한 자씩 꺾여 바닥 줄 밖으로 넘쳤다 — 한 줄로 두고 말줄임 */
+.foot .ladder {
+  height: 29px;
+  border-radius: 10px;
+  padding: 3px;
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.foot .ladder-tick { border-radius: 7px; color: var(--muted); }
+.foot .ladder-tick.on { color: var(--accent); background: var(--raise); box-shadow: 0 1px 4px #0002; }
+.foot .ladder-label { padding-left: 5px; }
 .foot > span {
   min-width: 0;
   white-space: nowrap;
@@ -1757,9 +1876,7 @@ button.side-empty:hover {
 .tabs.dim .tab.active {
   color: var(--ink-2);
 }
-.tabs.dim .tab.active::after {
-  background: var(--faint);
-}
+.tabs.in-pane .tab { height: 28px; border-radius: 8px; width: min(168px, max(96px, 100% - 34px)); }
 /* 2026.11.18 : 칸 사이를 1px 선에서 왼쪽 열 바탕색 띠(칸 사이 5px 전부)로 바꿨다. 열 경계선과 같은 선이라
    「여기가 칸 경계인지 열 경계인지」 갈리지 않았다 (사용자 지적). 띠는 왼쪽 열과 같은 면이라 칸들이 그 위에 놓인 판으로 읽힌다. */
 .divider {
@@ -1871,19 +1988,7 @@ body.resizing-y * {
   width: 3px;
   background: var(--focus);
 }
-.tab.cur {
-  color: var(--ink-2);
-}
-.tab.cur::after {
-  content: "";
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--faint);
-}
+.tab.cur { background: var(--hover); color: var(--ink-2); }
 .tab.dragging {
   opacity: 0.4;
 }
@@ -1899,8 +2004,17 @@ body.resizing-y * {
 }
 /* 탭 줄 끝에 놓을 자리 — 「+」 앞에 한 가닥 */
 .tab-add {
-  position: relative;
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: var(--side);
+  box-shadow: 0 0 0 4px var(--side);
 }
+.tabs.in-pane .tab-add {
+  background: var(--paper);
+  box-shadow: 0 0 0 4px var(--paper);
+}
+.tabs .tab-add:hover { background: color-mix(in srgb, var(--paper) 90%, var(--ink)); }
 .tabs.drop-end .tab-add::before {
   content: "";
   position: absolute;
@@ -2343,12 +2457,14 @@ body.resizing-y * {
   border-radius: 6px;
 }
 .tag-key-dot {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
+  transition: transform .16s;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1.5px var(--tag);
   opacity: 0.45;
 }
+.tag-key.used:hover .tag-key-dot { transform: translateY(-2px); }
 .tag-key.used .tag-key-dot {
   background: var(--tag);
   opacity: 1;
@@ -2379,8 +2495,7 @@ body.resizing-y * {
 }
 /* 연결 추가 창 — 2026.11.20 : 사용자 요청. 좁은 왼쪽 열 안에서 펼치던 주소 칸 · 고르는 판을 가운데 창으로 옮겼다 (단추가 넘쳤다).
    왼쪽 열에는 「＋ 연결 추가」 한 줄만 남고, 폴더를 그 줄에 끌어 놓아도 더한다 */
-.side-empty.link-add.drop-hover,
-.side-empty.side-add-row.drop-hover {
+.side-empty.link-add.drop-hover {
   background: var(--sel);
   color: var(--accent);
 }
@@ -2927,12 +3042,20 @@ body.resizing-y * {
 /* ── 설정 ──
    2026.11.11 : 왼쪽 아래에 뜨던 작은 판 → 가운데 대화 창 (왼쪽 목차 · 오른쪽 내용). 보기 설정이 늘어 한 판에 다 담기지 않았다.
    2026.11.11 : 칸을 넘기던 것을 한 장으로 — 목차는 지금 읽는 구획을 따라가고, 설정마다 결과를 곁에 그린다. */
-.settings-btn {
-  font-size: 12px;
-  color: var(--muted);
-  padding: 2px 6px;
-  border-radius: 4px;
+.side-foot button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  color: var(--ink-2);
+  padding: 0 8px;
+  border-radius: 9px;
+  font-size: 13px;
 }
+.side-foot .settings-btn { flex: 1; }
+.side-foot kbd { margin-left: auto; font: inherit; color: var(--muted); font-size: 11px; }
+.side-foot button:hover { background: var(--hover); }
+
 .settings-btn:hover,
 .settings-btn[aria-expanded="true"] {
   background: var(--hover);
@@ -2960,33 +3083,50 @@ body.resizing-y * {
 }
 .settings {
   position: relative;
-  width: min(860px, calc(100vw - 48px));
-  height: min(680px, calc(100vh - 64px));
   display: grid;
-  grid-template-columns: 168px 1fr;
-  border-radius: 12px;
-  background: var(--raise);
-  box-shadow: var(--shadow-modal), inset 0 0 0 1px var(--line);
+  grid-template-columns: clamp(170px, 22%, 202px) minmax(0, 1fr);
+  background: var(--paper);
   overflow: hidden;
-  animation: pop-in 0.16s ease-out;
   user-select: text;
+  container: preferences / inline-size;
 }
 /* 2026.11.12 : 설정은 가운데 모달 → 오른쪽 옆판. 보기 크기 · 보일 열 · 화면 색 · 날짜 꼴처럼 목록 모양을 바꾸는 설정이 많은데,
    어둡게 깐 바탕 아래로 목록이 가려 바꾼 결과를 볼 수 없었다. 바탕을 어둡게 하지 않고 제목 줄 아래 오른쪽에 붙여, 왼쪽에 목록이 그대로 보인다 */
 .set-backdrop.sheet {
-  top: 38px;
+  top: var(--title-h);
   display: flex;
   justify-content: flex-end;
   background: transparent;
   animation: none;
 }
-.set-backdrop.sheet > .settings {
-  width: min(720px, calc(100vw - 300px));
-  min-width: min(560px, 100vw);
+.set-backdrop.preferences {
+  align-items: center;
+  padding: 14px;
+  background: light-dark(rgb(18 18 16 / 8%), rgb(0 0 0 / 16%));
+}
+.preferences.sheet > .settings {
+  width: min(820px, 100%);
   height: 100%;
-  border-radius: 10px 0 0 0;
-  box-shadow: -10px 0 32px rgba(0, 0, 0, 0.14), inset 1px 0 0 var(--line);
-  animation: sheet-in 0.18s ease-out;
+  border-radius: 20px;
+  box-shadow: var(--shadow-modal), inset 0 0 0 1px var(--line);
+  animation: sheet-in .2s ease-out;
+}
+.search-home .set-backdrop.preferences {
+  justify-content: center;
+  background: light-dark(rgb(18 18 16 / 19%), rgb(0 0 0 / 42%));
+  backdrop-filter: blur(5px);
+}
+.search-home .preferences > .settings {
+  width: min(890px, 100%);
+  height: min(750px, 100%);
+}
+@media (max-width: 1140px) {
+  .app .set-backdrop.preferences { justify-content: center; }
+  .preferences.sheet > .settings { height: min(750px, 100%); }
+}
+@media (max-width: 700px) {
+  .set-backdrop.preferences { padding: 6px; }
+  .settings { grid-template-columns: 148px minmax(0, 1fr); }
 }
 @keyframes sheet-in {
   from {
@@ -3002,30 +3142,62 @@ body.resizing-y * {
 .set-nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 16px 10px;
+  overflow-y: auto;
+  padding: 22px 12px 14px;
+  gap: 3px;
   background: var(--side);
+  border-right: 1px solid var(--line);
 }
-.set-nav h2 {
-  margin: 0 0 10px 8px;
-  font-size: 15px;
+.set-nav h2 { margin: 0 10px 12px; font-size: 19px; letter-spacing: -.035em; }
+.settings-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  min-height: 34px;
+  margin: 0 0 12px;
+  border-radius: 10px;
+  color: var(--muted);
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px transparent;
+  transition: box-shadow .16s, background .16s;
+}
+.settings-search:focus-within { background: var(--raise); box-shadow: inset 0 0 0 1px var(--focus); }
+.settings-search svg { flex: none; }
+.settings-search input {
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  font-size: 13px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  outline: none;
+  user-select: text;
 }
 .set-nav button {
+  flex: none;
   text-align: left;
-  height: 30px;
-  padding: 0 10px;
-  border-radius: 6px;
+  min-height: 35px;
+  padding: 6px 10px;
+  border-radius: 10px;
   color: var(--ink-2);
+  transition: background .14s, color .14s;
 }
-.set-nav button:hover {
-  background: var(--hover);
-  color: var(--ink);
-}
+.settings-link { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.settings-link svg { flex: none; color: var(--muted); }
+.settings-link + .settings-link:is(:nth-of-type(4), :nth-of-type(7)) { margin-top: 12px; }
+.set-nav button:hover { background: var(--hover); color: var(--ink); }
 .set-nav button[aria-current="location"] {
-  background: var(--sel);
   color: var(--ink);
+  background: var(--raise);
   font-weight: 600;
+  box-shadow: 0 1px 4px #0000000a, inset 0 0 0 1px var(--line);
 }
+.set-nav button[aria-current="location"] svg { color: var(--accent); }
+.set-nav .set-hint { padding-inline: 10px; }
+.set-nav .set-ver { font-size: 11px; overflow-wrap: anywhere; }
+.settings :is(button, input):focus-visible:not([type=search]) { outline: 2px solid var(--focus); outline-offset: 1px; }
 .set-ver {
   margin-top: auto;
   padding: 6px 8px;
@@ -3059,62 +3231,55 @@ body.resizing-y * {
 .set-body {
   position: relative;
   overflow-y: auto;
-  padding: 6px 28px 40vh;
+  overscroll-behavior: contain;
+  scroll-padding-top: 68px;
+  padding: 0 30px 24px;
+  scrollbar-gutter: stable;
 }
-/* 구획 사이는 선 대신 여백 — 머리 글자가 구획을 묶는다 */
-.set-body > section {
-  padding-bottom: 26px;
-}
-.set-body > section + section {
-  border-top: 1px solid var(--line);
-  /* 2026.11.18 : 설정을 열 때 아홉 구획(약 1,000개 요소)을 한꺼번에 배치해 열고 닫을 때 끊겼다 (사용자 지적).
-     화면 밖 구획은 보일 때 배치한다. 목차 따라가기 · 건너뛰기는 머리 자리만 보므로 그대로 된다 */
-  content-visibility: auto;
-  contain-intrinsic-size: auto 420px;
-}
+.set-body > section { padding-bottom: 22px; }
+.set-body > section + section { border-top: 1px solid var(--line); }
 .set-close {
   position: absolute;
-  z-index: 2;
-  top: 10px;
-  right: 14px;
+  z-index: 3;
+  top: 16px;
+  right: 20px;
   width: 32px;
   height: 32px;
   display: grid;
   place-items: center;
-  border-radius: 6px;
-  background: var(--raise);
+  border-radius: 50%;
+  background: var(--paper);
   color: var(--muted);
 }
-.set-close:hover {
-  background: var(--hover);
-  color: var(--ink);
-}
-/* 2026.11.25 : 위 14 → 20 · 아래 12 → 16. 구획 머리가 바로 위 구분선에 붙어 앞 구획의 꼬리처럼 읽혔다 */
+.set-close:hover { background: var(--hover); color: var(--ink); }
 .settings h3 {
-  margin: 20px 0 16px;
-  font-size: 14px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 20px 40px 17px 0;
+  line-height: 27px;
+  font-size: 19px;
+  letter-spacing: -.035em;
+  background: var(--paper);
+  box-shadow: 0 1px var(--line);
 }
-.set-label {
-  font-size: 13px;
-}
-/* 2026.11.25 : 아래 여백 12 → 줄 높이 28. 체크 줄과 고르기 줄(.pick-opt 28)의 리듬이 달라, 한 줄 안에 둘이 섞이면 간격이 들쭉날쭉했고
-   이름 열이 첫 체크와 어긋났다 */
+.settings .setting-hit { border-radius: 8px; animation: setting-hit 1.4s ease-out; }
+@keyframes setting-hit { 0%, 25% { background: var(--sel); } }
+.set-label { font-size: 13px; }
 .set-check {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 28px;
+  padding-block: 6px;
+  min-height: 34px;
   font-size: 13px;
   cursor: pointer;
 }
-.set-check input {
-  accent-color: var(--accent);
-  width: 15px;
-  height: 15px;
-}
-.set-check .set-hint {
-  font-size: 12px;
-}
+.set-check .switch { order: 1; margin-left: auto; }
+.set-check .set-hint { margin: 0; font-size: 11.5px; }
+.settings .set-line:has(.set-check) > div { min-width: 0; }
+.settings .set-line .set-check:hover { color: var(--accent); }
 .set-path {
   margin: 0 0 8px;
   font-size: 13px;
@@ -3288,7 +3453,7 @@ body.resizing-y * {
   align-content: start;
   gap: 4px;
   padding: 8px 6px 6px;
-  border-radius: 8px;
+  border-radius: 14px;
   text-align: center;
   transition: background-color 0.08s ease;
 }
@@ -3749,8 +3914,10 @@ body.resizing-y * {
 .row {
   transition: background-color 0.08s ease;
 }
+.tile-pic > img { transition: transform .18s ease; }
+.tile:hover:not(.selected) .tile-pic > img { transform: translateY(-2px); }
 .tab {
-  transition: color 0.12s ease;
+  transition: color .14s, background .14s;
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -3936,18 +4103,27 @@ body.resizing-y * {
    이름은 오른쪽 첫 줄(체크 · 고르기 모두 28)의 가운데에 선다 — 28 줄에 글자 높이를 뺀 반 */
 .set-line {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
+  grid-template-columns: 100px minmax(0, 1fr);
   align-items: start;
   gap: 16px;
-  margin-bottom: 18px;
+  padding: 17px 0;
 }
-.set-line > .set-label {
-  padding-top: 5px;
-  color: var(--ink-2);
+.set-line + .set-line { border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent); }
+.set-line > .set-label { padding-top: 6px; color: var(--ink-2); font-weight: 550; }
+.set-hint { margin: 5px 0 0; font-size: 12px; line-height: 1.6; }
+.settings .ladder { flex-wrap: wrap; margin: 0; gap: 3px; }
+.settings .ladder-label { text-align: left; min-width: 0; }
+.settings .ladder-tick { width: 30px; height: 28px; border-radius: 8px; color: var(--muted); }
+.settings .ladder-tick.on { color: var(--ink); background: var(--sel); }
+@container preferences (max-width: 820px) {
+  .set-body { padding-inline: 22px; }
+  .set-line { grid-template-columns: 78px minmax(0, 1fr); gap: 12px; }
 }
-.set-hint {
-  margin: 4px 0 0;
-  font-size: 12px;
+@container preferences (max-width: 700px) {
+  .set-line { grid-template-columns: minmax(0,1fr); gap: 6px; padding: 12px 0; }
+  .set-body { padding-inline: 16px; }
+  .set-nav { padding-inline: 8px; }
+  .settings-link { gap: 6px; }
 }
 .set-acts-after {
   margin-top: 8px;
@@ -3964,7 +4140,8 @@ body.resizing-y * {
 /* 목록 열 — 목록 머리를 줄여 그린 것. 켠 열은 진하게, 끈 열은 흐리게 지운 줄 */
 .col-preview {
   display: flex;
-  height: 30px;
+  flex-wrap: wrap;
+  min-height: 30px;
   align-items: stretch;
   border-radius: 6px;
   box-shadow: inset 0 0 0 1px var(--line);
@@ -3972,7 +4149,9 @@ body.resizing-y * {
   max-width: 420px;
 }
 .col-chip {
-  padding: 0 12px;
+  padding: 0 10px;
+  min-height: 30px;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   font-size: 12px;
@@ -4077,7 +4256,8 @@ body.resizing-y * {
 /* 화면 색 — 작은 창 셋. 고른 것만 테두리 */
 .theme-pick {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .theme-card {
   display: grid;
@@ -4811,7 +4991,7 @@ body.resizing-y * {
 /* 확대 · 크게 보기 (2026.11.25) — 크게 보기는 나눈 칸 · 탭을 그대로 두고 이 보기만 왼쪽 열 오른쪽 전체(제목 줄 아래)를 덮는다 */
 .viewer.max {
   position: fixed;
-  top: 38px;
+  top: var(--title-h);
   left: var(--side-w, 228px);
   right: 0;
   bottom: 0;
@@ -5307,8 +5487,60 @@ body.resizing-y * {
   min-width: 96px;
   display: flex;
 }
-.filter-box .filter {
-  width: 100%;
+.filter-box .filter { width: 100%; }
+@container pane (min-width: 491px) {
+  .filter-box::before {
+    content: "";
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+    background: var(--muted);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.8'%3E%3Ccircle cx='8.5' cy='8.5' r='6'/%3E%3Cpath d='M13 13l5 5'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .filter-box .filter { padding-left: 32px; }
+}
+
+/* 좁은 칸은 빈 찾기 칸을 돋보기로 접는다. 입력하거나 Ctrl+F로 들어오면 경로 아래로 펼친다. */
+@container pane (max-width: 490px) {
+  .head { gap: 6px; padding-inline: 8px; flex-wrap: wrap; }
+  .nav-btns button { width: 24px; }
+  .crumb.here { font-size: 15px; }
+  .head-right { gap: 4px; }
+  .head-right:has(.filter:focus, .filter:not(:placeholder-shown)) {
+    flex: 1 1 100%;
+  }
+  .head-right:has(.filter:focus, .filter:not(:placeholder-shown)) .filter-box { flex: 1; }
+  .head:not(:has(.scope)) .filter-box:has(input:placeholder-shown):not(:focus-within) {
+    flex: 0 0 28px;
+    min-width: 28px;
+    width: 28px;
+  }
+  .filter-box:has(input:placeholder-shown):not(:focus-within) .filter-key { display: none; }
+  .filter-box:has(input:placeholder-shown):not(:focus-within) .filter {
+    padding: 0;
+    cursor: pointer;
+    background: transparent;
+  }
+  .filter-box:not(:focus-within) .filter::placeholder { color: transparent; }
+  .filter-box:has(input:placeholder-shown):not(:focus-within)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 16px;
+    height: 16px;
+    pointer-events: none;
+    background: var(--ink-2);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.8'%3E%3Ccircle cx='8.5' cy='8.5' r='6'/%3E%3Cpath d='M13 13l5 5'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+}
+@container pane (max-width: 260px) {
+  .head .crumbs, .head .path-input { flex: 1 1 100%; order: 3; }
+  .head-right { margin-left: auto; }
 }
 .filter-box:has(.save-smart) .filter {
   padding-right: 44px;
@@ -5745,6 +5977,25 @@ body.resizing-y * {
 }
 
 /* 왼쪽 「스마트 폴더」 */
+.side-head.quick-add {
+  margin: 0;
+  min-height: 32px;
+  padding: 0 8px;
+}
+.side-head.quick-add:hover { background: var(--hover); }
+.side-head.quick-add .side-add {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  height: 32px;
+  font-weight: 600;
+  font-size: 12px;
+  color: inherit;
+}
+.side-head.quick-add .side-add:hover { background: transparent; color: var(--ink); }
+.side-head.quick-add .side-add svg { color: var(--muted); }
 .side-add {
   margin-left: auto;
   width: 20px;
@@ -5762,7 +6013,8 @@ body.resizing-y * {
   color: var(--muted);
 }
 .index-line {
-  margin-top: 4px;
+  margin: 6px 8px 0;
+  line-height: 1.5;
   font-size: 11.5px;
   cursor: default;
 }
@@ -6212,77 +6464,50 @@ body.resizing-y * {
    켜고 끈 차이를 색이 아니라 높이로 읽는다. 오른쪽 스위치는 줄마다 같은 세로선에 선다 */
 .side-mock {
   list-style: none;
-  width: min(100%, 280px);
   margin: 0;
-  padding: 6px;
-  border-radius: 10px;
-  background: var(--side);
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--raise);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .side-mock-sec {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 6px;
-  padding: 4px 8px 8px 2px;
-  border-radius: 7px;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px 7px 3px;
+  border-radius: 9px;
 }
-.side-mock-sec + .side-mock-sec {
-  margin-top: 2px;
-}
-.side-mock-sec > .switch {
-  margin-top: 6px;
-}
+.side-mock-sec:hover { background: var(--hover); }
 .side-mock-body {
   display: grid;
+  grid-template-columns: minmax(0,1fr) 66px;
+  align-items: center;
+  gap: 1px 8px;
   min-width: 0;
-  padding-top: 6px;
 }
-.side-mock-name {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--muted);
-}
-.side-mock-sec:not(.off) .side-mock-name {
-  color: var(--ink-2);
-}
-.side-mock-sec.off {
-  padding-bottom: 4px;
-}
-.side-mock-sec.off .side-mock-name {
-  color: var(--faint);
-  font-weight: 500;
-}
-.side-mock-off {
-  font-size: 11px;
-  font-weight: 400;
-  letter-spacing: 0;
-}
-.side-mock-sub {
-  margin-top: 1px;
-  font-size: 11px;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.side-mock-name { display: flex; align-items: baseline; gap: 6px; font-size: 13px; font-weight: 550; }
+.side-mock-off { font-size: 11px; font-weight: 400; }
+.side-mock-sec.off .side-mock-name { color: var(--muted); }
+.side-mock-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@container preferences (max-width: 570px) {
+  .side-mock-body { grid-template-columns: minmax(0,1fr); }
+  .side-mock-body .side-sketch { display: none; }
 }
 /* 윤곽 — 사이드바 줄 높이를 줄여(28 → 10) 꼴만. 앞의 작은 네모가 그림 자리 */
 .side-sketch {
   display: grid;
   gap: 5px;
-  margin-top: 7px;
+  grid-column: 2;
+  grid-row: 1 / 3;
 }
-.sk-row {
+.mini-row {
   display: flex;
   align-items: center;
   gap: 6px;
   height: 6px;
 }
-.sk-lead {
+.mini-lead {
   flex: none;
   width: 7px;
   height: 6px;
@@ -6290,29 +6515,29 @@ body.resizing-y * {
   background: var(--faint);
   opacity: 0.7;
 }
-.sk-bar {
+.mini-bar {
   height: 4px;
   border-radius: 2px;
   background: var(--faint);
   opacity: 0.5;
 }
-.sk-tiles {
+.mini-tiles {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 4px;
   margin-bottom: 2px;
 }
-.sk-tiles span {
+.mini-tiles span {
   height: 16px;
   border-radius: 4px;
   box-shadow: inset 0 0 0 1px var(--line);
   background: var(--paper);
 }
-.sk-dots {
+.mini-dots {
   display: flex;
-  gap: 6px;
+  gap: 2px;
 }
-.sk-dots span {
+.mini-dots span {
   width: 8px;
   height: 8px;
   border-radius: 50%;

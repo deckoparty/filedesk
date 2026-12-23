@@ -114,6 +114,22 @@ const LOW_SPACE = 0.1;
 /** 연결이 열리는지 다시 보는 간격(ms). 꺼진 NAS 는 묻는 데 몇 초 걸려 자주 묻지 않는다. */
 const LINK_CHECK = 60000;
 
+function AddHeading({ label, title, drop, empty, add }: {
+  label: string; title: string; drop: string; empty: boolean; add: () => void;
+}) {
+  return (
+    <h2 className={"side-head" + (empty ? " quick-add" : "")} data-drop={drop}>
+      {!empty && label}
+      <button className="side-add" aria-label={title} title={title} onClick={add}>
+        {empty && label}
+        <svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+          <path d="M3 8h10M8 3v10" />
+        </svg>
+      </button>
+    </h2>
+  );
+}
+
 export default function Sidebar(props: Props) {
   const upd = useUpdateState();
   const newVersion = upd.update && (upd.phase === "available" || upd.phase === "downloading") ? upd.update.version : null;
@@ -420,12 +436,7 @@ export default function Sidebar(props: Props) {
       <>
           {view.sideFavs && (
             <section>
-              <h2 className="side-head" data-drop={PIN_DROP}>
-                즐겨찾기
-                <button className="side-add" aria-label="지금 폴더를 즐겨찾기에 추가" title="지금 폴더를 즐겨찾기에 추가 (Ctrl+D)" onClick={onPinHere}>
-                  ＋
-                </button>
-              </h2>
+              <AddHeading label="즐겨찾기" title="지금 폴더를 즐겨찾기에 추가 (Ctrl+D)" drop={PIN_DROP} empty={!pinned.length} add={onPinHere} />
               <ul>
                 {pinned.map((f, i) => {
                   const ext = f.file ? (/\.([^.\\]+)$/.exec(f.path)?.[1] ?? "").toLowerCase() : "";
@@ -467,13 +478,6 @@ export default function Sidebar(props: Props) {
                     </li>
                   );
                 })}
-                {pinned.length === 0 && (
-                  <li>
-                    <button className="side-empty" data-drop={PIN_DROP} onClick={onPinHere} title="폴더 · 파일을 여기에 끌어 놓아도 추가">
-                      지금 폴더 추가
-                    </button>
-                  </li>
-                )}
               </ul>
             </section>
           )}
@@ -483,15 +487,7 @@ export default function Sidebar(props: Props) {
       <>
           {/* 앱 — 자주 여는 프로그램. 2026.11.18 : 사용자 요청. 파일을 찾다가 그 파일을 다룰 앱을 여는 일이 잦다 */}
           <section>
-            <h2 className="side-head" data-drop={APP_DROP}>
-              앱
-              {/* 빈 목록이면 아래 「＋ 앱 추가」 한 줄이 같은 일을 한다 — 머리에도 ＋ 를 두면 같은 단추가 두 개 (2026.11.24 사용자 지적) */}
-              {apps.length > 0 && (
-                <button className="side-add" aria-label="앱 추가" title="앱 추가 · 실행 파일 · 바로가기를 끌어 놓아도 추가" onClick={onAddApp}>
-                  ＋
-                </button>
-              )}
-            </h2>
+            <AddHeading label="앱" title="앱 추가" drop={APP_DROP} empty={!apps.length} add={onAddApp} />
             <ul>
               {apps.map((a) => (
                 <li key={a.id} className="side-row">
@@ -515,14 +511,6 @@ export default function Sidebar(props: Props) {
                   </button>
                 </li>
               ))}
-              {/* 2026.11.24 : 「앱 고정」 → 「＋ 앱 추가」 (사용자 지적). 명령인지 제목인지 읽히지 않았다 — 「연결 추가」와 같은 꼴로 맞추고 끌어 놓을 자리도 겸한다 */}
-              {apps.length === 0 && (
-                <li>
-                  <button className="side-empty side-add-row" data-drop={APP_DROP} onClick={onAddApp} title="자주 여는 프로그램을 골라 둔다 · 실행 파일 · 바로가기를 끌어 놓아도 추가">
-                    ＋ 앱 추가
-                  </button>
-                </li>
-              )}
             </ul>
           </section>
       </>
@@ -1019,7 +1007,16 @@ export default function Sidebar(props: Props) {
           title={newVersion ? `설정 (Ctrl+,) · 새 버전 ${newVersion}` : "설정 (Ctrl+,)"}
           onClick={onSettings}
         >
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+            <path d="M2 6h3m4 0h9M2 14h9m4 0h3"/><circle cx="7" cy="6" r="2"/><circle cx="13" cy="14" r="2"/>
+          </svg>
           설정
+          <kbd aria-hidden="true">Ctrl+,</kbd>
+        </button>
+        <button aria-label="사이드바 편집" title="사이드바 편집" onClick={() => startEdit()}>
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
+            <path d="m3 13 10-10 4 4L7 17H3zM11 5l4 4M10 17h7"/>
+          </svg>
         </button>
       </div>
     </nav>
