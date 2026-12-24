@@ -12,7 +12,7 @@ cd apps/desktop
 bun install
 bun tauri dev                  # 개발 (화면 고치면 바로 반영)
 bun tauri build --no-bundle    # 실행 파일: target/release/filedesk.exe (기존 셸 등록과 호환)
-# 표시명은 ray. 앱 ID, 설정 키, 서비스·스킬 이름과 업데이트 저장소는 filedesk 유지.
+# 표시명은 ray. 앱 ID, 설정 키, 서비스·스킬 이름은 filedesk 유지. 업데이트 저장소는 deckoparty/ray.
 ```
 
 ## 시험
@@ -33,11 +33,13 @@ bun tauri build --no-bundle    # 실행 파일: target/release/filedesk.exe (기
 
 ## 릴리스 · 업데이트 (docket 과 같은 틀)
 
-`tauri.conf.json` 의 `version` 을 올리고 `CHANGELOG.md` 에 `## <판>` 구획을 쓴 뒤 `v<판>` 태그를 밀면
+`tauri.conf.json`, `apps/desktop/package.json`, 루트 `Cargo.toml`의 버전과 `Cargo.lock`을 함께 올리고 `CHANGELOG.md` 에 `## <판>` 구획을 쓴 뒤 `v<판>` 태그를 밀면
 GitHub Actions(`.github/workflows/release.yml`)가 서명한 설치 파일(NSIS) · `latest.json` 을 릴리스에 올린다. 설치된 앱은 켤 때 · 한 시간마다 그것을 보고
 새 판이 있으면 묻지 않고 받아 설치한다 (설치기가 앱을 끄고 새 판을 다시 켠다 · 탭은 돌아온다. 설치 파일 없이 켠 exe 는 알리기만 한다). 서명 키는 `~/.tauri/filedesk.key` (저장소 비밀 `TAURI_SIGNING_PRIVATE_KEY`) — 잃으면 이미 깐 앱이 새 판을 못 받는다.
 키와 그 암호는 이 PC 밖(암호 관리기 등)에 한 부 더 둔다. 그래도 잃었으면 새 키를 만들어(`bun tauri signer generate`) `tauri.conf.json` 의 공개 키 · 저장소 비밀을 바꾸고,
 이미 깐 PC 에는 새 설치 파일을 사람이 한 번 직접 깔게 알린다 — 그 뒤로는 다시 저절로 받는다.
+공개 설치 파일명은 `ray-x64-setup.exe`로 고정한다. [레이 상세 페이지](https://decko.party/ray)의 버튼은 `https://github.com/deckoparty/ray/releases/latest/download/ray-x64-setup.exe`를 가리킨다. 출시 후 이 주소와 `latest.json`의 Windows 주소에서 같은 파일이 내려오는지 확인한다.
+
 로컬에서 설치 파일까지: `TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/filedesk.key)" bun tauri build --config src-tauri/tauri.release.json` (fd.exe 를 함께 넣는다).
 
 ## 앱 아이콘

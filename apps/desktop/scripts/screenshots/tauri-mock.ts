@@ -70,7 +70,7 @@ const TREE: Record<string, Synth[]> = {
     { name: "할 일.md", size: 2_048, modified: ago(7 * HOUR), memo: "금요일까지 견적서 회신" },
   ],
   [DOWNLOADS]: [
-    { name: "ray_0.2.0_x64-setup.exe", size: 14_680_064, modified: ago(50 * 60_000) },
+    { name: "ray-x64-setup.exe", size: 14_680_064, modified: ago(50 * 60_000) },
     { name: "도면_수정본.pdf", size: 3_670_016, modified: ago(3 * HOUR) },
     { name: "포토샷.zip", size: 98_304_000, modified: ago(2 * DAY) },
   ],
@@ -310,7 +310,7 @@ export const getCurrentWebview = () => new Proxy({ onDragDropEvent: off }, { get
 export const emit = async (...rest: unknown[]) => void console.debug("[tauri-mock] emit", ...rest);
 export const listen = async (name: string): Promise<Off> => void console.debug("[tauri-mock] listen", name) || (() => {});
 export const isTauri = () => false;
-export const getVersion = async () => "0.2.0";
+export const getVersion = async () => "0.2.1";
 /** 새 판 확인 — 캡처에서는 늘 최신판. 외부 요청을 보내지 않는다. */
 export const check = async () => null;
 export const relaunch = async () => undefined;

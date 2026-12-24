@@ -19,7 +19,7 @@
 
 ## 설치
 
-[릴리스 페이지](https://github.com/deckoparty/filedesk/releases/latest)에서 `ray_<판>_x64-setup.exe` (이전 이름 `filedesk`) 를 받아 실행한다 (Windows 10 · 11, 현재 사용자에게만 깔린다 · 관리자 권한 없음).
+[Windows 설치 파일](https://github.com/deckoparty/ray/releases/latest/download/ray-x64-setup.exe) `ray-x64-setup.exe`를 받아 실행한다 (Windows 10 · 11, 현재 사용자에게만 깔린다 · 관리자 권한 없음).
 설치 파일은 코드 서명이 없어 처음 설치할 때 SmartScreen 이 「Windows의 PC 보호」를 띄운다 — 「추가 정보」 → 「실행」.
 설치한 뒤의 새 버전은 앱이 켤 때 · 한 시간마다 받아 서명(minisign)을 확인하고 깐다 (업데이트 절차는 [DEVELOPMENT.md](DEVELOPMENT.md)).
 
