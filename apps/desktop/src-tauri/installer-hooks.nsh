@@ -23,7 +23,7 @@
   ReadRegStr $0 HKLM "SYSTEM\CurrentControlSet\Services\filedesk-index" "ImagePath"
   IfErrors filedesk_skip_service
   StrCmp $0 "" filedesk_skip_service
-  MessageBox MB_YESNO|MB_ICONQUESTION "filedesk 빠른 색인 서비스도 지울까요?$\r$\n(관리자 권한을 묻는 창이 뜬다. 아니요를 누르면 서비스는 남는다)" IDNO filedesk_skip_service
+  MessageBox MB_YESNO|MB_ICONQUESTION "ray 빠른 색인 서비스도 지울까요?$\r$\n(관리자 권한을 묻는 창이 뜬다. 아니요를 누르면 서비스는 남는다)" IDNO filedesk_skip_service
   IfFileExists "$INSTDIR\fd-indexd.exe" 0 filedesk_skip_service
   ExecShellWait "runas" "$INSTDIR\fd-indexd.exe" "uninstall" SW_HIDE
   filedesk_skip_service:

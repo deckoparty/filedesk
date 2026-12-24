@@ -21,19 +21,9 @@
 .home-actions button:hover, .found-more:hover, .found-path button:hover, .past-questions button:hover { background: var(--hover); }
 .home-width { width: min(740px, 100% - 64px); margin-inline: auto; }
 .home-intro { text-align: center; margin: auto auto 30px; padding: 32px 20px 0; animation: home-arrive .32s ease-out both; }
-.page-fan { display: block; margin: 0 auto 18px; width: 110px; height: 82px; color: var(--accent); overflow: visible; }
-.page-fan rect {
-  transform: translateX(calc(var(--leaf) * 2.8px)) rotate(calc(var(--leaf) * 4deg));
-  transition: transform .7s cubic-bezier(.2,.8,.25,1);
-  animation: leaf-open .8s cubic-bezier(.2,.85,.25,1) backwards;
-}
-.file-chat[data-state=writing] .page-fan rect, .page-fan:hover rect {
-  transform: translateX(calc(var(--leaf) * 3.4px)) rotate(calc(var(--leaf) * 8deg));
-}
-.file-chat[data-state=seeking] .page-fan rect {
-  animation: leaf-search 1.25s ease-in-out infinite alternate;
-  animation-delay: calc((var(--leaf) - 6) * .07s);
-}
+.home-ray { display: block; margin: 0 auto 18px; width: auto; transition: transform .35s ease; }
+.file-chat[data-state=writing] .home-ray { transform: rotate(-6deg); }
+.file-chat[data-state=seeking] .home-ray { animation: ray-search 1.3s ease-in-out infinite alternate; }
 .file-chat h1 { margin: 0; letter-spacing: -.045em; line-height: 1.35; font-size: clamp(25px, 3.6vw, 34px); font-weight: 550; text-wrap: balance; overflow-wrap: anywhere; }
 .home-compose { padding-bottom: clamp(28px, 7vh, 74px); margin-bottom: auto; flex: none; }
 .home-compose form {
@@ -110,7 +100,7 @@
 .has-results textarea { height: 32px; font-size: 16px; }
 @media (max-height: 655px) {
   .home-intro { margin-bottom: 18px; }
-  .page-fan { height: 58px; margin-bottom: 12px; }
+  .home-ray { height: 58px; margin-bottom: 12px; }
   .home-compose { padding-bottom: 12px; }
   .home-examples { margin-top: 12px; }
 }
@@ -120,11 +110,7 @@
   .file-size { display: none; }
 }
 @keyframes home-arrive { from { opacity: 0; transform: translateY(8px); } }
-@keyframes leaf-open { from { transform: scale(.8); opacity: 0; } }
-@keyframes leaf-search {
-  from { transform: rotate(calc(var(--leaf) * -5deg)) scale(.85); }
-  to { transform: translateX(calc(var(--leaf) * 3px)) rotate(calc(var(--leaf) * 7deg)); }
-}
+@keyframes ray-search { to { transform: translateY(-9px) rotate(5deg); } }
 @keyframes finding { 50% { transform: translateY(-3px); opacity: .4; } }
 @media (prefers-reduced-motion: reduce) {
   .file-chat *, .file-chat:not([hidden]) { animation: none !important; transition: none !important; }

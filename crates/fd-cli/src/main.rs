@@ -18,7 +18,7 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
-#[command(name = "fd", version, about = "filedesk 명령줄")]
+#[command(name = "fd", version, about = "ray 명령줄")]
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,

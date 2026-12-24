@@ -14,8 +14,8 @@ use windows_service::service_manager::{ServiceManager, ServiceManagerAccess};
 
 use crate::state::{Config, data_dir, load_config, log, save_config};
 
-const DISPLAY_NAME: &str = "filedesk 색인";
-const DESCRIPTION: &str = "filedesk 의 빠른 찾기 — 고정 드라이브의 파일 이름 · 크기 · 때를 색인한다. 파일 내용은 읽지 않는다.";
+const DISPLAY_NAME: &str = "ray 색인";
+const DESCRIPTION: &str = "ray의 빠른 찾기 — 고정 드라이브의 파일 이름 · 크기 · 때를 색인한다. 파일 내용은 읽지 않는다.";
 
 fn program_dir() -> PathBuf {
     let pf = std::env::var("ProgramW6432").or_else(|_| std::env::var("ProgramFiles")).unwrap_or_else(|_| r"C:\Program Files".into());

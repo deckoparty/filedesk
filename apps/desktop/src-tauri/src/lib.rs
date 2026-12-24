@@ -1328,7 +1328,7 @@ async fn open_window(app: AppHandle, path: String, x: i32, y: i32, width: f64, h
     let label = format!("w-{}", NEXT_WINDOW.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
     let url = format!("index.html?path={}", percent_encode(&path));
     let w = tauri::WebviewWindowBuilder::new(&app, &label, tauri::WebviewUrl::App(url.into()))
-        .title("filedesk")
+        .title("ray")
         .inner_size(width.max(640.0), height.max(400.0))
         .min_inner_size(640.0, 400.0)
         .decorations(false)
@@ -1482,7 +1482,7 @@ pub fn run() {
             index::service_setup,
         ])
         .run(tauri::generate_context!())
-        .expect("filedesk 를 시작하지 못했다");
+        .expect("ray를 시작하지 못했다");
 }
 
 #[cfg(test)]

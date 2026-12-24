@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="400" height="274" viewBox="0 0 400 274">
+  <title>ray · 레이</title>
+  <!-- Deckoland: shore-friends.svg, SPRITES.ray -->
+  <defs>
+    <path id="paw" d="M12 7C24 -3 72 -3 87 7C112 22 99 51 79 39C76 57 50 60 43 43C26 57 10 46 14 33C-4 34 -4 16 12 7Z"/>
+  </defs>
+  <!-- Ray -->
+  <g fill="#6489cd">
+    <use xlink:href="#paw" transform="translate(104 225) scale(.84)"/>
+    <use xlink:href="#paw" transform="translate(225 225) scale(.84)"/>
+    <path d="M169 92C109 103 83 47 66 26C53 11 34 16 37 37C43 79 79 128 139 142Z"/>
+    <path d="M5 207C18 98 71 98 133 39C185 -11 244 -3 291 45C332 88 383 106 395 202C402 270 335 219 313 196C285 237 118 241 86 196C52 221 -4 258 5 207Z"/>
+    <path d="M6 210C15 134 88 115 142 68C177 38 223 26 266 57C323 98 384 123 393 203C396 237 364 215 344 190L306 145L96 145C60 195 2 249 6 210Z"/>
+    <path d="M96 152C107 61 291 60 312 148C326 213 282 240 206 240C135 240 86 218 96 152Z"/>
+    <g fill="#b1d1f6">
+      <circle cx="70" cy="139" r="9"/><circle cx="48" cy="161" r="6"/>
+      <circle cx="337" cy="137" r="8"/><circle cx="356" cy="159" r="5"/>
+    </g>
+    <g fill="#311a0d">
+      <rect x="137" y="121" width="42" height="27" rx="13.5"/>
+      <rect x="232" y="121" width="42" height="27" rx="13.5"/>
+    </g>
+  </g>
+</svg>

@@ -41,7 +41,7 @@ export default function UpdateCard({ version, compact = false, onDone }: { versi
       {!compact && (
         <div className="uc-now">
           <div className="uc-ver">
-            <span className="uc-ver-n">filedesk {version ? `v${version}` : ""}</span>
+            <span className="uc-ver-n">ray {version ? `v${version}` : ""}</span>
             <span className={"uc-state" + (s.phase === "error" ? " warn" : "")} aria-live="polite">
               {s.phase === "checking"
                 ? "확인 중…"

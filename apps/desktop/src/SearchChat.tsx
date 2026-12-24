@@ -1,9 +1,10 @@
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { api, iconUrl, type Found, type QueryResult } from "./api";
 import { errText, formatDate, formatSize, parentOf, type KindDef } from "./util";
 import { kindTable, tzOffset } from "./query";
 import { localPlan, type Plan } from "./searchPlan";
+import { FileGlyph, FolderGlyph } from "./glyphs";
 import "./searchChat.css";
 
 const engines = { codex: "Codex", claude: "Claude", pi: "Pi", local: "기기 내 검색" };
@@ -11,18 +12,6 @@ type Engine = keyof typeof engines;
 type Turn = { id: number; question: string; plan: Plan; result: QueryResult; engine: Engine };
 type Props = { open: boolean; showHidden: boolean; kinds: KindDef[]; browse: (path: string) => void };
 const suggestions = ["최근 7일 수정한 문서", "견적서 찾아줘", "본문에 계약이 들어간 PDF"];
-
-// A stack of page outlines opens as the question takes shape.
-function PageFan() {
-  return (
-    <svg className="page-fan" viewBox="-64 -48 128 96" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-      {Array.from({ length: 13 }, (_, i) => (
-        <rect key={i} x="-26" y="-32" width="52" height="64" rx="10"
-          opacity={0.18 + i * 0.065} style={{ "--leaf": i - 6 } as CSSProperties} />
-      ))}
-    </svg>
-  );
-}
 
 function Files({ turn, browse, report }: { turn: Turn; browse: Props["browse"]; report: (s: string) => void }) {
   const { result, plan, engine } = turn;
@@ -59,7 +48,9 @@ function Files({ turn, browse, report }: { turn: Turn; browse: Props["browse"]; 
           <div className="found-entry" key={item.path}>
             <div className="found-row">
               <button className="found-open" onClick={() => void open(item)} title={item.path}>
-                <img src={iconUrl(item)} width="32" height="32" alt="" loading="lazy" />
+                {isTauri() ? (
+                  <img src={iconUrl(item)} width="32" height="32" alt="" loading="lazy" />
+                ) : item.isDir ? <FolderGlyph size={32} /> : <FileGlyph ext={item.ext} size={32} />}
                 <span>
                   <b>{item.name}</b>
                   {(item.snippet || item.memo) && <small>{item.snippet || item.memo}</small>}
@@ -217,7 +208,7 @@ export default function SearchChat({ open, showHidden, kinds, browse }: Props) {
         </div>
       ) : (
         <div className="home-intro">
-          <PageFan />
+          <img className="home-ray" src="/ray.svg" alt="ray" width="120" height="82" draggable={false} />
           <h1>어떤 파일을 찾으세요?</h1>
         </div>
       )}

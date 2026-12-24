@@ -110,7 +110,7 @@ export default function SettingsPanel(props: Props) {
       .setDefaultExplorer(on)
       .then((s) => {
         setExplorer(s);
-        setExplorerMsg(on ? "폴더 · 드라이브 · Win+E 를 filedesk 가 엶" : "Windows 탐색기로 되돌림");
+        setExplorerMsg(on ? "폴더 · 드라이브 · Win+E 를 ray가 엶" : "Windows 탐색기로 되돌림");
       })
       .catch((e) => {
         setExplorerMsg(errText(e));
@@ -310,7 +310,7 @@ export default function SettingsPanel(props: Props) {
           {!matches.length && <p role="status" className="set-hint muted">일치하는 설정이 없습니다.</p>}
           {/* 판 표시 — 누르면 「업데이트」 구획. 새 판이 있으면 점과 새 판 번호 */}
           <button className={"set-ver" + (upd.update && (upd.phase === "available" || upd.phase === "downloading") ? " has-new" : "")} onClick={() => jump("update")}>
-            <span>filedesk {version && `v${version}`}</span>
+            <span><img src="/ray.svg" width="24" height="17" alt="" /> ray {version && `v${version}`}</span>
             {upd.update && (upd.phase === "available" || upd.phase === "downloading") && <span className="set-ver-new">새 버전 {upd.update.version}</span>}
           </button>
         </nav>
@@ -514,7 +514,7 @@ export default function SettingsPanel(props: Props) {
                     "기본 탐색기",
                     [
                       ["windows", "Windows 탐색기", "Windows 기본"],
-                      ["filedesk", "filedesk", "바탕화면 · 다른 앱에서 연 폴더와 Win+E 를 filedesk 새 탭으로"],
+                      ["filedesk", "ray", "바탕화면 · 다른 앱에서 연 폴더와 Win+E 를 ray 새 탭으로"],
                     ],
                     explorer.on ? "filedesk" : "windows",
                     (m) => explorerSet(m === "filedesk"),
@@ -522,7 +522,7 @@ export default function SettingsPanel(props: Props) {
                 )}
                 {explorer?.otherExe && (
                   <p className="set-hint pick-after">
-                    다른 자리의 filedesk 를 부르는 중 ({explorer.otherExe}) ·{" "}
+                    다른 자리의 ray를 부르는 중 ({explorer.otherExe}) ·{" "}
                     <button className="link-btn" onClick={() => explorerSet(true)}>
                       이 앱으로 바꾸기
                     </button>
@@ -603,8 +603,8 @@ export default function SettingsPanel(props: Props) {
               {(
                 [
                   ["shell", "Windows", "탐색기와 같음"],
-                  ["filedesk", "filedesk", "형식별 고정 그림"],
-                  ["pack", "아이콘 팩", "고른 폴더의 그림 (없으면 filedesk)"],
+                  ["filedesk", "ray", "형식별 고정 그림"],
+                  ["pack", "아이콘 팩", "고른 폴더의 그림 (없으면 ray)"],
                 ] as [ViewPrefs["icons"], string, string][]
               ).map(([m, l, hint]) => (
                 <button key={m} role="radio" aria-checked={view.icons === m} className={"icon-row" + (view.icons === m ? " on" : "")} onClick={() => setView((v) => ({ ...v, icons: m }))}>
@@ -654,7 +654,7 @@ export default function SettingsPanel(props: Props) {
           <section id="set-skill" aria-labelledby="h-skill">
             <h3 id="h-skill">에이전트 스킬</h3>
             <p className="set-note">
-              Claude Code · Codex 같은 코딩 에이전트가 filedesk 명령줄(fd.exe)로 파일을 찾고 정리하게 하는 안내서.
+              Claude Code · Codex 같은 코딩 에이전트가 ray 명령줄(fd.exe)로 파일을 찾고 정리하게 하는 안내서.
             </p>
             <p className="muted set-note">
               설치하면 에이전트가 드라이브를 훑지 않고 색인으로 파일과 문서 본문을 찾음. 판 정리 · 메모 · 색 표시는 앱과 같은 규칙을 따르고, 파일을 바꾸기 전에 계획을 먼저 보이며, 지우기는 휴지통으로만.

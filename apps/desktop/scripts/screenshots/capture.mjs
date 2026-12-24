@@ -66,6 +66,7 @@ async function shot(browser, theme) {
   });
   page.on("pageerror", (e) => console.log(`  [${theme}] pageerror: ${e.message}`));
   await page.goto(URL_, { waitUntil: "load" });
+  await page.getByTitle("파일 탐색기 (Ctrl+J)").click();
   await page.waitForFunction(() => document.querySelectorAll("section.pane:not([hidden]) .row").length >= 10, null, { timeout: 30000 });
   await page.evaluate(() => document.fonts.ready);
   await sleep(400);

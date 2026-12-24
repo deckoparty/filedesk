@@ -159,7 +159,7 @@ pub fn enable(exe: &Path) -> Result<()> {
         if !prev.eq_ignore_ascii_case(VERB) {
             set(&verb, PREV, &prev)?;
         }
-        set(&verb, "", "filedesk 에서 열기")?;
+        set(&verb, "", "ray에서 열기")?;
         set(&verb, "Icon", &format!("\"{exe}\",0"))?;
         set(&format!(r"{verb}\command"), "", &format!("\"{exe}\" \"%1\""))?;
         set(&shell, "", VERB)?;

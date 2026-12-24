@@ -11,7 +11,8 @@ README 「개발」 의 요약에 안 들어간 자세한 것 — 시험 · 수�
 cd apps/desktop
 bun install
 bun tauri dev                  # 개발 (화면 고치면 바로 반영)
-bun tauri build --no-bundle    # 실행 파일: target/release/filedesk.exe
+bun tauri build --no-bundle    # 실행 파일: target/release/filedesk.exe (기존 셸 등록과 호환)
+# 표시명은 ray. 앱 ID, 설정 키, 서비스·스킬 이름과 업데이트 저장소는 filedesk 유지.
 ```
 
 ## 시험
@@ -27,7 +28,7 @@ bun tauri build --no-bundle    # 실행 파일: target/release/filedesk.exe
 `node apps/desktop/scripts/screenshots/capture.mjs [출력 폴더=docs]` — `docs/screenshot-light.png` · `docs/screenshot-dark.png` 를 찍는다. Windows 빌드 · 실행 없이 macOS · Linux 에서도 된다.
 
 - `scripts/screenshots/vite.config.ts` 가 Vite 개발 서버를 5181 에 띄우며 `@tauri-apps/*`(invoke · 창 · 이벤트 · 업데이터)를 `tauri-mock.ts` 로 바꾼다. 화면 코드(`src/`)는 손대지 않는다.
-- `tauri-mock.ts` 의 **합성 데이터**(폴더 · 파일 · 메모 · 색 표시)가 화면에 보인다 — 실제 디스크를 읽지 않는다. 셸 아이콘(`http://fdicon.localhost`)은 브라우저에서 가져올 수 없어 설정의 아이콘 모양을 filedesk 그림으로 두었다.
+- `tauri-mock.ts` 의 **합성 데이터**(폴더 · 파일 · 메모 · 색 표시)가 화면에 보인다 — 실제 디스크를 읽지 않는다. 셸 아이콘(`http://fdicon.localhost`)은 브라우저에서 가져올 수 없어 설정의 아이콘 모양을 ray 그림으로 두었다.
 - Playwright(`playwright-core`)로 1280×800 · 2배율 창을 찍는다. playwright-core 가 브라우저를 못 찾으면 `SHOTS_BROWSER=<chromium 실행 파일>` 로 가리킨다.
 
 ## 릴리스 · 업데이트 (docket 과 같은 틀)
@@ -52,7 +53,7 @@ GitHub Actions(`.github/workflows/release.yml`)가 서명한 설치 파일(NSIS)
 | `windows` 크레이트에 `CMIC_MASK_UNICODE` 가 없다 | 0x4000 으로 직접 둔다 |
 | 아이콘이 가끔 404 (pptx · txt) | 요청마다 스레드를 띄워 SHGetFileInfo 를 동시에 부르면 일부가 실패한다 — 아이콘 전담 STA 스레드 하나로 차례로 (`icon.rs` `worker`) |
 | dll · log 아이콘만 실패 | 비트맵 직접 읽기가 안 되는 아이콘 꼴 — 검은 · 흰 바탕에 그려 투명도를 되살린다 (`draw_to_png`) |
-| 시험 앱이 디버깅 포트를 안 연다 | 설치한 filedesk 를 켜 둔 채면 같은 WebView2 데이터 폴더를 써서 그 브라우저에 붙는다 — 시험은 `WEBVIEW2_USER_DATA_FOLDER` 를 따로 준다 |
+| 시험 앱이 디버깅 포트를 안 연다 | 설치한 ray를 켜 둔 채면 같은 WebView2 데이터 폴더를 써서 그 브라우저에 붙는다 — 시험은 `WEBVIEW2_USER_DATA_FOLDER` 를 따로 준다 |
 | 설치 파일에 넣은 fd.exe 가 깨짐 | `target/release/fd.exe` 를 바로 자원으로 쓰면 Tauri 가 같은 자리로 되복사한다 — `scripts/stage-cli.mjs` 가 `target/cli-stage` 로 옮겨 둔다 |
 | 화면이 통째로 죽음 (`O is not a function`) | `useEffect(() => f(x))` 처럼 값을 돌려주면 React 가 그것을 정리 함수로 부른다 — 효과 본문은 늘 중괄호로 |
 | 이름 바꾸던 글자가 사라짐 | 이름 칸이 열린 채 폴더를 다시 읽으면 선택을 다시 잡아 글자를 덮었다 — 열릴 때 한 번만 고른다 |

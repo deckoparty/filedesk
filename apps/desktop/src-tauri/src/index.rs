@@ -98,7 +98,7 @@ impl IndexHub {
                     Err(e) => {
                         let e = e.to_string();
                         // 같은 색인을 다른 filedesk 창(또는 다른 계정의 앱)이 이미 쓰고 있다 — 색인 엔진의 영어 글 대신
-                        let e = if e.contains("LockBusy") { "다른 filedesk 창이 쓰는 중 · 그 창에서 색인".to_string() } else { e };
+                        let e = if e.contains("LockBusy") { "다른 ray 창이 쓰는 중 · 그 창에서 색인".to_string() } else { e };
                         *hub.content_error.lock().unwrap() = Some(e);
                     }
                 },
