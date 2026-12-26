@@ -71,22 +71,26 @@ pub struct Engine {
 impl Engine {
     /// 드라이브 뿌리들(`C:\` …)을 색인하기 시작한다. `dir` 은 스냅숏 자리.
     pub fn start(roots: Vec<String>, dir: PathBuf, exclude: Vec<String>) -> Engine {
+        let e = Self::new(&roots, dir, &exclude);
+        let me = e.clone();
+        let _ = std::thread::Builder::new().name("fd-index".into()).spawn(move || me.run(roots));
+        e
+    }
+
+    fn new(roots: &[String], dir: PathBuf, exclude: &[String]) -> Self {
         let status = roots.iter().map(|r| VolStatus { root: r.clone(), method: "walk".into(), state: "building".into(), ..Default::default() }).collect();
-        let e = Engine {
+        Engine {
             inner: Arc::new(Inner {
                 vols: RwLock::new(Vec::new()),
                 status: Mutex::new(status),
                 dir,
-                scope: RwLock::new(Scope::for_current_user(&exclude)),
+                scope: RwLock::new(Scope::for_current_user(exclude)),
                 changes: Mutex::new(ChangeLog::default()),
                 progress: Progress::default(),
                 dirty: Mutex::new(false),
                 watcher: Mutex::new(None),
             }),
-        };
-        let me = e.clone();
-        let _ = std::thread::Builder::new().name("fd-index".into()).spawn(move || me.run(roots));
-        e
+        }
     }
 
     fn run(&self, roots: Vec<String>) {
@@ -194,18 +198,19 @@ impl Engine {
                     if mine.is_empty() {
                         continue;
                     }
-                    if !crate::walk::refresh(v, &mine).is_empty() {
-                        v.updated = crate::now_ms();
-                    }
-                    // 훑지 않는 폴더 안(빌드 산출물 · .git)은 본문 색인에도 넘기지 않는다
-                    for p in mine.iter().filter(|p| !crate::walk::skipped(v, p)) {
+                    let mut dirty = false;
+                    crate::walk::refresh_batch(v, &mine, |p, changed| {
+                        dirty |= changed;
                         log.push(p.to_string_lossy().into_owned());
+                    });
+                    if dirty {
+                        v.updated = crate::now_ms();
+                        *self.inner.dirty.lock().unwrap() = true;
                     }
                 }
                 for p in rest {
                     log.push(p.to_string_lossy().into_owned());
                 }
-                *self.inner.dirty.lock().unwrap() = true;
             }
             Change::Rescan(root) => {
                 let mut vols = self.inner.vols.write().unwrap();
@@ -213,6 +218,7 @@ impl Engine {
                 if let Some(v) = vols.iter_mut().find(|v| crate::norm(&v.root) == s) {
                     crate::walk::rescan(v, &root);
                     v.updated = crate::now_ms();
+                    *self.inner.dirty.lock().unwrap() = true;
                 }
                 self.inner.changes.lock().unwrap().push(String::new());
             }
@@ -311,6 +317,27 @@ impl Engine {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_index_changes_schedule_snapshots() {
+        let d = std::env::temp_dir().join(format!("fd-dirty-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let root = d.to_string_lossy().into_owned();
+        let e = Engine::new(&[], d.clone(), &[]);
+        e.inner.vols.write().unwrap().push(crate::walk::build(&root, &Progress::default()));
+        e.on_change(Change::Paths(vec![d.join("target/output.js")]));
+        assert!(!*e.inner.dirty.lock().unwrap());
+        assert!(e.changes(0).paths.is_empty());
+        let file = d.join("report.txt");
+        std::fs::write(&file, "report").unwrap();
+        e.on_change(Change::Paths(vec![file.clone()]));
+        assert!(*e.inner.dirty.lock().unwrap());
+        assert_eq!(e.changes(0).paths, [file.to_string_lossy()]);
+        *e.inner.dirty.lock().unwrap() = false;
+        e.on_change(Change::Rescan(d.clone()));
+        assert!(*e.inner.dirty.lock().unwrap());
+        std::fs::remove_dir_all(d).unwrap();
+    }
 
     #[test]
     fn change_log_resets_when_overflowed() {

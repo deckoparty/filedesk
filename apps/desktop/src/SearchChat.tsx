@@ -13,7 +13,12 @@ type Turn = { id: number; question: string; plan: Plan; result: QueryResult; eng
 type Props = { open: boolean; showHidden: boolean; kinds: KindDef[]; browse: (path: string) => void };
 const suggestions = ["최근 7일 수정한 문서", "견적서 찾아줘", "본문에 계약이 들어간 PDF"];
 
-function Files({ turn, browse, report }: { turn: Turn; browse: Props["browse"]; report: (s: string) => void }) {
+function Files({ turn, browse, report, retry }: {
+  turn: Turn;
+  browse: Props["browse"];
+  report: (s: string) => void;
+  retry?: () => void;
+}) {
   const { result, plan, engine } = turn;
   const [limit, setLimit] = useState(30);
   const [location, setLocation] = useState("");
@@ -40,8 +45,19 @@ function Files({ turn, browse, report }: { turn: Turn; browse: Props["browse"]; 
           <p>{plan.query}</p>
         </details>
       </div>
-      {result.partial && <p>색인 중이거나 접근할 수 없는 곳이 있어 일부 결과만 표시합니다.</p>}
-      {!result.items.length && <p>일치하는 파일이 없습니다. 기간을 늘리거나 단어를 줄여 보세요.</p>}
+      {result.partial && (
+        <div role="status">
+          <p>
+            {plan.content && !result.sources.includes("content")
+              ? "본문 색인을 검색하지 못했습니다. 색인 설정에서 상태를 확인하세요."
+              : result.contentStatus?.queued
+                ? `본문 색인${result.contentStatus.paused ? " 일시 정지" : " 중"} · ${result.contentStatus.queued.toLocaleString()}개 남음`
+                : "일부 결과가 빠졌을 수 있습니다. 검색 범위를 좁히거나 다시 검색하세요."}
+          </p>
+          <button className="found-more" onClick={retry} disabled={!retry}>같은 조건으로 다시 찾기</button>
+        </div>
+      )}
+      {!result.partial && !result.items.length && <p role="status">일치하는 파일이 없습니다. 기간을 늘리거나 단어를 줄여 보세요.</p>}
       {result.items.slice(0, limit).map((item) => {
         const parent = parentOf(item.path);
         return (
@@ -134,19 +150,19 @@ export default function SearchChat({ open, showHidden, kinds, browse }: Props) {
     setDraft("");
     input.current?.focus();
   }
-  async function submit(text = draft) {
+  async function submit(text = draft, retry?: Turn) {
     const question = text.trim();
     if (!question || pending) return;
     const id = ++generation.current;
     setError("");
-    setDraft(question);
-    setPending(local ? "이 PC에서 찾는 중" : `${engines[engine]}가 조건을 정리하는 중`);
+    if (!retry) setDraft(question);
+    setPending(retry || local ? "이 PC에서 찾는 중" : `${engines[engine]}가 조건을 정리하는 중`);
     try {
       const today = new Date(Date.now() + tzOffset() * 60000).toISOString().slice(0, 10);
       const previous = last?.engine === engine ? last.plan : undefined;
-      const plan: Plan = local
+      const plan: Plan = retry?.plan ?? (local
         ? localPlan(question, previous)
-        : await invoke("plan_search", { engine, question, today, previous: previous ?? null });
+        : await invoke("plan_search", { engine, question, today, previous: previous ?? null }));
       if (id !== generation.current) return;
       setPending("이 PC에서 찾는 중");
       const result = await api.queryFiles({
@@ -163,8 +179,8 @@ export default function SearchChat({ open, showHidden, kinds, browse }: Props) {
       if (result.cancelled) throw new Error("검색이 중단됐습니다.");
       if (result.spec.errors.length) throw new Error(result.spec.errors.join(" · "));
       result.items.sort((a, b) => b.modified - a.modified || a.name.localeCompare(b.name));
-      setTurns((old) => [...old.slice(-9), { id, question, plan, result, engine }]);
-      setDraft("");
+      setTurns((old) => [...(retry ? old.slice(0, -1) : old.slice(-9)), { id, question, plan, result, engine: retry?.engine ?? engine }]);
+      if (!retry) setDraft("");
       if (input.current?.closest("main:not([hidden])")) input.current.focus();
     } catch (e) {
       if (id === generation.current) setError(errText(e));
@@ -203,7 +219,8 @@ export default function SearchChat({ open, showHidden, kinds, browse }: Props) {
               </details>
             )}
             <h1>{last.question}</h1>
-            <Files key={last.id} turn={last} browse={browse} report={setError} />
+            <Files key={last.id} turn={last} browse={browse} report={setError}
+              retry={pending ? undefined : () => void submit(last.question, last)} />
           </div>
         </div>
       ) : (

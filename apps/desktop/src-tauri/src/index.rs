@@ -318,7 +318,10 @@ pub fn run_query(hub: &IndexHub, a: QueryArgs, generation: Option<u64>) -> Query
                     live.extend(out.unresolved);
                 }
             }
-            None => live.extend(local_roots),
+            None => {
+                r.partial = a.scope.all;
+                live.extend(local_roots);
+            }
         }
         // 3. 메모 글에서만 맞는 것
         if !spec.terms.is_empty()
@@ -329,6 +332,9 @@ pub fn run_query(hub: &IndexHub, a: QueryArgs, generation: Option<u64>) -> Query
                     continue;
                 }
                 let Some(e) = fd_core::list::entry_at(Path::new(&m.path)) else { continue };
+                if !a.show_hidden && e.attrs & (fd_core::list::ATTR_HIDDEN | fd_core::list::ATTR_SYSTEM) != 0 {
+                    continue;
+                }
                 if spec.entry_ok(&e, Some(&m.text), m.color.as_deref()).is_some() {
                     push(&mut r, &mut seen, Found { entry: e, memo: Some(m.text.clone()), snippet: None });
                 }
@@ -353,8 +359,10 @@ pub fn run_query(hub: &IndexHub, a: QueryArgs, generation: Option<u64>) -> Query
         && let Some(w) = hub.worker()
     {
         r.content_status = Some(w.status());
-        match w.index().search(&spec.terms, limit) {
+        match w.index().search(&spec.terms, limit + 1) {
             Some(hits) => {
+                // 후보 상한 뒤에 범위·확장자 조건에 맞는 문서가 더 있을 수 있다.
+                r.partial |= hits.len() > limit;
                 r.sources.push("content".into());
                 for h in hits {
                     if !in_roots(&h.path, &a.scope) || seen.contains(&norm(&h.path)) {
@@ -378,8 +386,8 @@ pub fn run_query(hub: &IndexHub, a: QueryArgs, generation: Option<u64>) -> Query
         if r.content_status.as_ref().is_some_and(|s| s.queued > 0) {
             r.partial = true;
         }
-    } else if a.content && !spec.terms.is_empty() && hub.worker().is_none() && hub.content_error.lock().unwrap().is_none() {
-        // 본문 색인을 아직 여는 중 (켠 직후 `CONTENT_DELAY`) — 다 찾은 것처럼 보이지 않게
+    } else if a.content && !spec.terms.is_empty() && !r.cancelled {
+        // 본문 색인을 여는 중이거나 열지 못한 경우 모두 미완료다.
         r.partial = true;
     }
 

@@ -64,7 +64,8 @@ fn insert_tree(v: &mut Volume, parent: u64, items: Vec<Item>) {
 /// 드라이브 뿌리(`D:\`)를 통째로 훑어 새 표를 만든다.
 pub fn build(root: &str, progress: &Progress) -> Volume {
     let mut v = Volume::new(root, Method::Walk);
-    let tree = read_tree(Path::new(&v.root), progress);
+    let disk_root = if cfg!(windows) { v.root.as_str() } else { root };
+    let tree = read_tree(Path::new(disk_root), progress);
     v.reserve(count(&tree));
     let root_key = v.root_key;
     insert_tree(&mut v, root_key, tree);
@@ -91,16 +92,25 @@ pub fn skipped(v: &Volume, path: &Path) -> bool {
 /// 감시가 알려 온 경로들을 표에 맞춘다. 없어졌으면 그 아래까지 빼고, 새 폴더면 그 아래까지 훑는다.
 /// 훑지 않는 폴더 안은 건너뛴다. 맞춘 경로들을 돌려준다 (본문 색인이 따라간다).
 pub fn refresh(v: &mut Volume, paths: &[PathBuf]) -> Vec<PathBuf> {
-    let mut gone_dirs = Vec::new();
     let mut done = Vec::new();
+    refresh_batch(v, paths, |p, changed| {
+        if changed {
+            done.push(p.to_owned());
+        }
+    });
+    done
+}
+
+/// 제외 여부는 한 번만 본다. 이름 표에 없는 삭제 알림도 본문 색인에는 전달한다.
+pub(crate) fn refresh_batch(v: &mut Volume, paths: &[PathBuf], mut notify: impl FnMut(&Path, bool)) {
+    let mut gone_dirs = Vec::new();
     for p in paths {
-        if !skipped(v, p) && refresh_one(v, p, &mut gone_dirs) {
-            done.push(p.clone());
+        if !skipped(v, p) {
+            notify(p, refresh_one(v, p, &mut gone_dirs));
         }
     }
     // 없어진 폴더는 모아서 한 번에 — 그 아래를 찾느라 표를 통째로 훑는다
     v.remove_trees(&gone_dirs, true);
-    done
 }
 
 /// 경로 하나. 상위 폴더가 아직 표에 없으면 상위부터 맞춘다. 없어진 폴더는 `gone_dirs` 에 모으고 여기서 빼지 않는다
@@ -128,14 +138,27 @@ fn refresh_one(v: &mut Volume, path: &Path, gone_dirs: &mut Vec<u64>) -> bool {
             if !refresh_one(v, parent_path, gone_dirs) {
                 return false;
             }
+            // 새 상위 폴더를 훑을 때 이 항목과 그 아래까지 이미 넣었을 수 있다.
+            if v.find_path(&p).is_some() {
+                return true;
+            }
             match v.find_path(&parent_path.to_string_lossy()) {
                 Some(k) => k,
                 None => return false,
             }
         }
     };
-    let key = existing.unwrap_or_else(|| v.fresh_key());
     let was_dir = existing.and_then(|k| v.get(k)).is_some_and(|n| n.is_dir);
+    let key = match existing {
+        Some(old) if was_dir && !e.is_dir => {
+            // 같은 경로의 새 파일에 다른 열쇠를 줘야 옛 하위 항목만 일괄 삭제된다.
+            gone_dirs.push(old);
+            v.remove(old);
+            v.fresh_key()
+        }
+        Some(key) => key,
+        None => v.fresh_key(),
+    };
     v.upsert(Node::new(key, parent, &e.name, e.size, e.modified, e.created, e.attrs, e.is_dir));
     // 새로 생긴 폴더(옮겨 왔거나 풀었다)는 안에 든 것까지 — 감시는 폴더 하나만 알려 온다.
     // 훑지 않는 폴더는 훑기와 같게 자신만 담고 안은 들어가지 않는다.
@@ -158,6 +181,27 @@ pub fn rescan(v: &mut Volume, dir: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn child_notification_before_parent_does_not_duplicate_subtree() {
+        let d = std::env::temp_dir().join(format!("fd-child-first-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("a/b")).unwrap();
+        let child = d.join("a/b/report.pdf");
+        std::fs::write(&child, "x").unwrap();
+        let mut v = Volume::new(&d.to_string_lossy(), Method::Walk);
+        refresh(&mut v, &[child.clone(), d.join("a")]);
+        assert_eq!(v.len(), 3);
+        std::fs::remove_file(&child).unwrap();
+        refresh(&mut v, &[child]);
+        assert_eq!(v.len(), 2);
+        std::fs::remove_dir_all(d.join("a")).unwrap();
+        std::fs::write(d.join("a"), "new file").unwrap();
+        refresh(&mut v, &[d.join("a")]);
+        assert_eq!(v.len(), 1);
+        assert!(!v.get(v.find_path(&d.join("a").to_string_lossy()).unwrap()).unwrap().is_dir);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
 
     #[test]
     fn build_and_follow_changes() {

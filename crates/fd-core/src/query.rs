@@ -400,7 +400,7 @@ fn parse_when(v: &str, c: Clock) -> Option<(Option<i64>, Option<i64>, String)> {
     if let Some((a, b)) = v.split_once("..") {
         let from = if a.is_empty() { None } else { Some(parse_date(a, c)?) };
         let to = if b.is_empty() { None } else { Some(parse_date(b, c)? + DAY_MS) };
-        if from.is_none() && to.is_none() {
+        if (from.is_none() && to.is_none()) || matches!((from, to), (Some(a), Some(b)) if a >= b) {
             return None;
         }
         return Some((from, to, format!("수정일 {}~{}", a, b)));
@@ -424,7 +424,8 @@ fn parse_when(v: &str, c: Clock) -> Option<(Option<i64>, Option<i64>, String)> {
         (false, v.as_str())
     };
     let (ms, shown) = parse_span(rest.trim())?;
-    Some(if older { (None, Some(c.now - ms), format!("{shown} 넘게 수정 안 함")) } else { (Some(c.now - ms), None, format!("{shown} 안에 수정")) })
+    let cutoff = c.now.checked_sub(ms)?;
+    Some(if older { (None, Some(cutoff), format!("{shown} 넘게 수정 안 함")) } else { (Some(cutoff), None, format!("{shown} 안에 수정")) })
 }
 
 /// `2026-11-01` · `20261101` · `2026.11.01` → 그날 0시.
@@ -437,7 +438,15 @@ fn parse_date(v: &str, c: Clock) -> Option<i64> {
     let y: i64 = digits[..4].parse().ok()?;
     let m: i64 = digits[4..6].parse().ok()?;
     let d: i64 = digits[6..].parse().ok()?;
-    if !(1..=12).contains(&m) || !(1..=31).contains(&d) {
+    let leap = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0);
+    let days = match m {
+        2 if leap => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        1..=12 => 31,
+        _ => return None,
+    };
+    if !(1..=days).contains(&d) {
         return None;
     }
     Some(c.date_start(y, m, d))
@@ -456,7 +465,7 @@ fn parse_span(v: &str) -> Option<(i64, String)> {
         "시간" | "h" | "hour" | "hours" => (HOUR_MS, "시간"),
         _ => return None,
     };
-    Some((n * ms, format!("{n}{word}")))
+    Some((n.checked_mul(ms)?, format!("{n}{word}")))
 }
 
 /// 크기 값 → (이상, 미만, 읽는 말).
@@ -465,6 +474,9 @@ fn parse_size(v: &str) -> Option<(Option<u64>, Option<u64>, String)> {
     if let Some((a, b)) = v.split_once("..") {
         let lo = if a.is_empty() { None } else { Some(bytes(a)?) };
         let hi = if b.is_empty() { None } else { Some(bytes(b)?) };
+        if (lo.is_none() && hi.is_none()) || matches!((lo, hi), (Some(a), Some(b)) if a >= b) {
+            return None;
+        }
         return Some((lo, hi, format!("크기 {a}~{b}")));
     }
     if let Some(r) = v.strip_prefix('<') {
@@ -547,6 +559,15 @@ mod tests {
         assert_eq!(a.memo, Some(true));
         assert_eq!(a.chips.len(), 5);
         assert!(a.errors.is_empty() && b.errors.is_empty());
+    }
+
+    #[test]
+    fn rejects_invalid_ranges_and_overflow() {
+        for q in ["수정:2025-02-29", "수정:2024-04-31", "수정:20260102..20260101",
+                  "수정:9223372036854775807년", "크기:..", "크기:2GB..1GB"] {
+            assert!(!parse(q, clock()).errors.is_empty(), "{q}");
+        }
+        assert!(parse("수정:2024-02-29..2024-02-29", clock()).errors.is_empty());
     }
 
     #[test]

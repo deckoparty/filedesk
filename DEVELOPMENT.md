@@ -21,7 +21,8 @@ bun tauri build --no-bundle    # 실행 파일: target/release/filedesk.exe (기
 - 앱 시험 (배포판을 띄워 WebView2 디버깅 포트로 조작 · 캡처): `node apps/desktop/e2e/smoke.mjs [캡처 폴더]` · 앱 안 보기(md · txt · 그림) `node apps/desktop/e2e/viewer.mjs` — 셸 메뉴 · 앱 밖 끌기는 사람이 본다 (릴리스 전 목록: `apps/desktop/e2e/manual-check.md`).
 - 큰 폴더 성능: `node apps/desktop/e2e/perf.mjs [파일 수=20000]` — 켜고 첫 줄까지 · End 키 · 스크롤 프레임 · JS 힙을 잰다.
 - 디자인 점검 캡처: `node apps/desktop/e2e/theme-shots.mjs [캡처 폴더]` — 주요 화면을 밝게 · 어둡게로 한 장씩 찍는다. 판정은 사람이 본다.
-- Windows 가 아닌 곳에서: 화면 빌드(`bun run build`)는 된다. `cargo test` 는 `fd-cli` 가 셸 모듈(`cfg(windows)`)에 걸려 컴파일되지 않고, `fd-core` · `fd-index` 에 Windows 경로(`\`)를 가정한 시험이 몇 개 있어 실패한다 — 시험의 판정은 Actions 의 Windows 로 본다.
+- 검색 변경 시 `apps/desktop`에서 `bun test e2e/search-plan.test.ts`, 루트에서 `cargo test -p fd-index -p fd-content`와 `cargo test -p fd-core query::tests`를 실행한다. Mac에 Windows SDK와 cargo-xwin이 준비돼 있으면 화면 빌드 뒤 `cargo xwin check --locked --workspace --tests --target x86_64-pc-windows-msvc`로 Windows 코드까지 검사한다. Windows 실행 시험을 대신하지는 않는다.
+- Windows 가 아닌 곳에서: 화면 빌드(`bun run build`)는 된다. `cargo test` 는 `fd-cli` 가 셸 모듈(`cfg(windows)`)에 걸려 컴파일되지 않고, `fd-core` 에 Windows 경로(`\`)를 가정한 시험이 몇 개 있어 실패한다 — 시험의 판정은 Actions 의 Windows 로 본다.
 
 ## README 스크린샷
 

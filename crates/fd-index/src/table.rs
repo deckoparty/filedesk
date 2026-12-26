@@ -36,8 +36,12 @@ pub struct Node {
 
 impl Node {
     pub fn new(key: u64, parent: u64, name: &str, size: u64, modified: i64, created: i64, attrs: u32, is_dir: bool) -> Self {
-        let low = name.to_lowercase();
-        let lower = (low != name).then(|| low.into_boxed_str());
+        let lower = if name.is_ascii() {
+            name.bytes().any(|b| b.is_ascii_uppercase()).then(|| name.to_ascii_lowercase().into_boxed_str())
+        } else {
+            let low = name.to_lowercase();
+            (low != name).then(|| low.into_boxed_str())
+        };
         Node { key, parent, name: name.into(), lower, size, modified, created, attrs, is_dir }
     }
 
@@ -124,28 +128,30 @@ impl Volume {
 
     /// 넣거나 바꾼다 (같은 열쇠가 있으면 바꾼다).
     pub fn upsert(&mut self, node: Node) {
-        if let Some(names) = &mut self.by_name {
-            if let Some(old) = self.by_key.get(&node.key).and_then(|&i| self.slots[i as usize].as_ref()) {
-                names.remove(&(old.parent, Box::from(old.lower())));
+        use std::collections::hash_map::Entry;
+        match self.by_key.entry(node.key) {
+            Entry::Occupied(slot) => {
+                let cell = &mut self.slots[*slot.get() as usize];
+                if let (Some(names), Some(old)) = (&mut self.by_name, cell.as_ref())
+                    && (old.parent != node.parent || old.lower() != node.lower())
+                {
+                    names.remove(&(old.parent, Box::from(old.lower())));
+                    names.insert((node.parent, Box::from(node.lower())), node.key);
+                }
+                *cell = Some(node);
             }
-            names.insert((node.parent, Box::from(node.lower())), node.key);
-        }
-        if let Some(&i) = self.by_key.get(&node.key) {
-            self.slots[i as usize] = Some(node);
-            return;
-        }
-        let key = node.key;
-        let i = match self.free.pop() {
-            Some(i) => {
+            Entry::Vacant(slot) => {
+                if let Some(names) = &mut self.by_name {
+                    names.insert((node.parent, Box::from(node.lower())), node.key);
+                }
+                let i = self.free.pop().unwrap_or_else(|| {
+                    self.slots.push(None);
+                    (self.slots.len() - 1) as u32
+                });
                 self.slots[i as usize] = Some(node);
-                i
+                slot.insert(i);
             }
-            None => {
-                self.slots.push(Some(node));
-                (self.slots.len() - 1) as u32
-            }
-        };
-        self.by_key.insert(key, i);
+        }
     }
 
     /// 항목 하나를 뺀다 (그 아래는 그대로 — NTFS 는 지운 하위 항목마다 따로 알려 온다).
